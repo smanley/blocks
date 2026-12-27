@@ -119,8 +119,12 @@ export class View {
     this.effects.canvas.height = h
   }
 
+  get aimScale() {
+    return (eye.z - TARGET_Z) / this.focal
+  }
+
   target(x, y) {
-    const scale = (eye.z - TARGET_Z) / this.focal
+    const scale = this.aimScale
     return { x: (x - this.width / 2) * scale, y: eye.y + (this.horizon - y) * scale }
   }
 

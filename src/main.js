@@ -32,7 +32,7 @@ function route() {
 async function start() {
   await initPhysics()
   const view = new View()
-  let sim, stage, seed, castle
+  let sim, stage, seed, castle, drag
   let campaignStage = 1
   const target = { x: 0, y: 6.84 }
   let sound = true,
@@ -85,6 +85,7 @@ async function start() {
   }
 
   function reset() {
+    drag = null
     sim?.dispose()
     sim = new Siege(castle)
     $('#objective').textContent = `Move at least ${sim.required} of ${sim.total} stones to win.`
@@ -134,21 +135,54 @@ async function start() {
   function point(e) {
     const location = view.target(e.clientX, e.clientY)
     const inside = Math.abs(location.x) <= view.limitX && location.y >= 0 && location.y <= view.limitY
-    if (e.pointerType === 'mouse') {
-      e.currentTarget.style.cursor = inside ? 'none' : 'default'
-      if (!inside) return false
-    }
-    aim(location)
-    return true
+    if (e.pointerType === 'mouse') e.currentTarget.style.cursor = inside ? 'none' : 'default'
+    if (inside) aim(location)
+    return inside
   }
 
-  $('main').addEventListener('pointermove', point)
-  $('main').addEventListener('pointerdown', (e) => {
-    if (e.button !== 0) return
-    if (!point(e)) return
-    if (e.pointerType === 'mouse') fire()
+  // Touch drags move the existing aim by the same distance on either axis.
+  // Only taps within the range place the crosshair directly under the finger.
+  const range = $('main')
+  function moveThumb(e) {
+    const dx = e.clientX - drag.x
+    const dy = e.clientY - drag.y
+    if (!drag.moved && dx * dx + dy * dy < 9) return
+    drag.moved = true
+    drag.x = e.clientX
+    drag.y = e.clientY
+    const scale = view.aimScale
+    aim({ x: target.x + dx * scale, y: target.y - dy * scale })
+  }
+
+  range.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || drag) return
+    if (e.pointerType === 'touch') {
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false }
+      range.setPointerCapture(e.pointerId)
+    } else if (point(e) && e.pointerType === 'mouse') fire()
   })
-  $('#fire').onclick = fire
+  range.addEventListener('pointermove', (e) => {
+    if (drag?.id === e.pointerId) moveThumb(e)
+    else if (!drag && e.pointerType !== 'touch') point(e)
+  })
+  range.addEventListener('pointerup', (e) => {
+    if (drag?.id !== e.pointerId) return
+    moveThumb(e)
+    if (!drag.moved) point(e)
+    drag = null
+  })
+  function cancelDrag(e) {
+    if (drag?.id === e.pointerId) drag = null
+  }
+  range.addEventListener('pointercancel', cancelDrag)
+  range.addEventListener('lostpointercapture', cancelDrag)
+  // Browsers can suppress a click after a fast drag or during a second touch.
+  // The reload check in fire() also guards against a follow-up click.
+  const trigger = $('#fire')
+  trigger.addEventListener('pointerup', (e) => {
+    if (e.pointerType === 'touch' && trigger.contains(document.elementFromPoint(e.clientX, e.clientY))) fire()
+  })
+  trigger.onclick = fire
   $('#reset').onclick = reset
   $('#sound').onclick = () => {
     sound = !sound
@@ -178,6 +212,7 @@ async function start() {
     last = now
     // WebKit can update the viewport after the rotation event.
     if (view.width !== innerWidth || view.height !== innerHeight) {
+      drag = null
       view.resize()
       dirty = true
     }

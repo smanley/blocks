@@ -8,7 +8,7 @@ Moving 3D objects render at up to 1.5 times CSS resolution with a 900,000 pixel 
 
 Open `dist/index.html` directly in a browser with WebGL 2 and WebAssembly. The build includes its fonts, code and physics engine. It works offline and needs no server.
 
-Aim at the castle and click to shoot, or drag to aim on a touchscreen and tap **Fire**. The arrow keys aim, Space fires, and R restores the castle. The question mark opens help and pauses play.
+On a touchscreen, drag anywhere on the playfield to adjust aim in any direction, or tap the castle to aim directly. Lift and reposition your thumb to continue a drag. Tap **Fire** to shoot. With a mouse, aim at the castle and click to shoot. The arrow keys aim, Space fires, and R restores the castle. The question mark opens help and pauses play.
 
 Win by reaching the damage target shown above each castle. Each stone scores once, when it or one of its fragments travels more than 0.48 m from its starting position. A shot through an opening can miss the structure entirely.
 
