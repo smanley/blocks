@@ -2,9 +2,11 @@
 
 **[Play Vector Siege](https://smanley.github.io/blocks/)** · [Desktop](https://smanley.github.io/blocks/desktop/) · [Mobile](https://smanley.github.io/blocks/mobile/)
 
-This standalone build is based on v1.3.0. The original LAN game stays on port 4173. The mobile copy uses port 4174. To compare the same random castle, use the same hash in both URLs, for example `#random-8-1234abcd`.
+[Game design](docs/game-design.md) · [Engine and testing](docs/engineering.md) · [Version history and future plans](docs/history.md)
 
-The mobile build runs at 60 fixed physics steps per second with four solver iterations per step. It limits catch-up to two steps per frame to keep input responsive under load. Under severe load the simulation can slow down. Impacts and collapses can play out differently from v1.3.0. The castles, win conditions and game modes are unchanged.
+The mobile edition branched from desktop v1.3.0. This release is v1.4.0-mobile.1. The original LAN game stays on port 4173. The mobile copy uses port 4174. To compare the same random castle, use the same hash in both URLs, for example `#random-8-1234abcd`.
+
+The mobile build runs at 60 fixed physics steps per second with four solver iterations per step. It limits catch-up to two steps per frame to keep input responsive under load. Under severe load the simulation can slow down. Desktop v1.4.0 and this release share castles, win conditions and game modes. Impacts and collapses can play out differently.
 
 Moving 3D objects render at up to 1.5 times CSS resolution with a 900,000 pixel limit. The terrain retains its original detail. Larger touch controls leave clearance for the camera cutout and home indicator.
 
