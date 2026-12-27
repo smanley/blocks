@@ -107,6 +107,7 @@ export class Siege {
     this.impacts = []
     this.active = false
     this.broken = new Set()
+    this.struck = false
     this.position = { x: 0, y: 0, z: 0 }
     this.total = blocks.length
     const threshold = (this.total * goal) / 100
@@ -196,6 +197,7 @@ export class Siege {
         const ball = this.balls.get(handle)
         if (ball && !ball.hit && impulse > 1) {
           ball.hit = true
+          this.struck = true
           this.impacts.push(ball.body.translation())
         }
         const stone = this.stones.get(handle)
@@ -204,7 +206,10 @@ export class Siege {
         }
       }
     })
-    for (const handle of broken) this.fracture(handle)
+    // Ignore compression impulses from the initial settling of unhit arches.
+    if (this.struck) {
+      for (const handle of broken) this.fracture(handle)
+    }
     this.updateMotion()
   }
 

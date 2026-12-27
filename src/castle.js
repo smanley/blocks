@@ -368,6 +368,101 @@ function tripleCrown() {
   return stones
 }
 
+// Fit each freestanding section vertically. Scaling the profile as well
+// as its center preserves contact along every joint, including wedges.
+export function fitSection(stones, section, height) {
+  const last = section.at(-1)
+  const scale = height / (last.y + last.profile[2][1])
+  for (const stone of section) {
+    stone.y *= scale
+    for (const point of stone.profile) point[1] *= scale
+    stones.push(stone)
+  }
+}
+
+// All widths include the projecting battlements, so a gap between towers
+// stays open from the ground to the roof. Each story steps back slightly.
+export function watchtower(stones, { x, width, height, depth, columns, rows, windows, teeth, flag }) {
+  const section = []
+  const full = Array(columns).fill(1)
+  const offset = [0.5, ...Array(columns - 1).fill(1), 0.5]
+  let y = 0
+  for (let i = 0; i < rows; i++) {
+    const foot = i < 2
+    y = course(
+      section,
+      x,
+      y,
+      0,
+      width - Math.min(i * 0.22, 0.44),
+      foot ? 1.05 : 0.83,
+      depth + (foot ? 0.62 : 0),
+      i % 2 ? offset : full,
+      foot ? 'granite' : 'stone'
+    )
+  }
+  for (const [index, openings] of windows.entries()) {
+    const w = width - 0.44 - (0.36 * (index + 1)) / windows.length
+    y = course(section, x, y, 0, w + 0.32, 0.48, depth + 0.34, full, 'trim')
+    y = arcade(section, x, y, 0, w, depth, openings, openings === 1 ? 1.55 : 1.24)
+    y = course(section, x, y, 0, w, 0.64, depth, offset)
+  }
+  crown(section, x, y, 0, width - 0.8, depth, teeth, flag)
+  fitSection(stones, section, height)
+}
+
+export function separateJoints(blocks) {
+  // A hairline joint prevents coincident convex faces from producing
+  // spurious contact impulses on the first physics step.
+  for (const block of blocks) {
+    for (const p of block.profile) {
+      p[0] *= 0.9995
+      p[1] *= 0.9995
+    }
+  }
+}
+
+function fiveTowers() {
+  const stones = []
+  watchtower(stones, {
+    x: 0,
+    width: 7.6,
+    height: 18,
+    depth: 2.04,
+    columns: 4,
+    rows: 6,
+    windows: [1, 2, 3],
+    teeth: 7,
+    flag: true,
+  })
+  for (const side of [-1, 1]) {
+    watchtower(stones, {
+      x: side * 8.5,
+      width: 5,
+      height: 12.6,
+      depth: 1.68,
+      columns: 3,
+      rows: 6,
+      windows: [1, 1],
+      teeth: 3,
+      flag: false,
+    })
+    watchtower(stones, {
+      x: side * 16.5,
+      width: 6.6,
+      height: 16,
+      depth: 1.86,
+      columns: 4,
+      rows: 7,
+      windows: [1, 1, 2],
+      teeth: 5,
+      flag: true,
+    })
+  }
+  separateJoints(stones)
+  return stones
+}
+
 export const levels = [
   {
     name: 'Gatehouse',
@@ -387,5 +482,13 @@ export const levels = [
     goal: 75,
     blocks: tripleCrown(),
     hint: 'Break through the low outer wall, target the twin towers, then bring down the keep. A shot through both gates can reach its base.',
+  },
+  {
+    name: 'Five Towers',
+    goal: 75,
+    halfWidth: 19.8,
+    height: 18,
+    blocks: fiveTowers(),
+    hint: 'Each tower stands alone. Hit the supports below the lowest arches and watch where the rubble lands.',
   },
 ]
