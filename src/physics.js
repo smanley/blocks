@@ -1,5 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-compat'
-import { castle, prism } from './castle.js'
+import { levels, prism } from './castle.js'
 
 export const STEP = 1 / 80
 export const PIVOT = { x: 0, y: 2.6, z: 29.6 }
@@ -87,7 +87,7 @@ function transform(p, q, v) {
 }
 
 export class Siege {
-  constructor() {
+  constructor(level = 0) {
     this.world = new RAPIER.World({ x: 0, y: -GRAVITY, z: 0 })
     this.world.timestep = STEP
     this.world.numSolverIterations = 6
@@ -108,7 +108,7 @@ export class Siege {
     this.active = false
     this.broken = new Set()
     this.position = { x: 0, y: 0, z: 0 }
-    const blocks = castle()
+    const { blocks } = levels[level]
     this.total = blocks.length
     for (const shape of blocks) this.addStone(shape, shape, { moved: false })
   }
@@ -132,8 +132,10 @@ export class Siege {
         .setActiveEvents(RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS),
       body
     )
-    stone.setContactForceEventThreshold(((body.mass() * SHATTER_SPEED) / STEP) * 0.5)
-    const entry = { body, shape, source }
+    const strength = shape.kind === 'granite' ? 1.65 : 1
+    const breakImpulse = shape.kind === 'chip' ? Infinity : body.mass() * SHATTER_SPEED * strength
+    stone.setContactForceEventThreshold((breakImpulse / STEP) * 0.5)
+    const entry = { body, shape, source, breakImpulse }
     this.stones.set(stone.handle, entry)
     return entry
   }
@@ -196,7 +198,7 @@ export class Siege {
           this.impacts.push(ball.body.translation())
         }
         const stone = this.stones.get(handle)
-        if (stone && stone.shape.kind !== 'chip' && impulse > stone.body.mass() * SHATTER_SPEED) {
+        if (stone && impulse > stone.breakImpulse) {
           broken.add(handle)
         }
       }

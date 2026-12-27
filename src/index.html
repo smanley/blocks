@@ -23,6 +23,10 @@
           <path d="M3 6h7v7h7V3h10v10h7V6h7v14l-4 4v8l-11 6V26l-4-3-4 3v12L7 32v-8l-4-4Z" /></svg
         ><span>Vector <b>Siege</b></span>
       </h1>
+      <div id="picker">
+        <select id="level" aria-label="Choose level"></select>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" /></svg>
+      </div>
       <section id="score">
         <div><label for="damage">Damage</label><strong id="percent">0%</strong></div>
         <div
@@ -75,13 +79,17 @@
         Fire <kbd>Space</kbd>
       </button>
     </footer>
-    <aside id="status" role="status">Loading range…</aside>
+    <aside id="status">
+      <span role="status">Loading range…</span>
+      <button id="next" hidden></button>
+    </aside>
     <dialog>
       <h2>How to play</h2>
       <p>
-        Displace more than half the castle’s stones in as few shots as you can. Try hitting the supports
-        beneath a tower.
+        Move more than half the stones to win. Use the level selector to switch castles or choose Next level
+        after a victory.
       </p>
+      <p id="hint"></p>
       <p>Move the mouse to aim and click to fire. On a touchscreen, drag to aim and tap <b>Fire</b>.</p>
       <p>Use the arrow keys to aim, Space to fire and R to rebuild.</p>
       <button id="close">Resume</button>

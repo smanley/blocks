@@ -1,17 +1,29 @@
 import './style.css'
 import { Siege, STEP, initPhysics, aimAt } from './physics.js'
+import { levels } from './castle.js'
 import { View } from './view.js'
 import { enableAudio, boom } from './sound.js'
 
 const $ = (selector) => document.querySelector(selector)
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n))
 const status = $('#status')
+const picker = $('#level')
+const next = $('#next')
+const levelFromHash = () =>
+  Math.max(
+    0,
+    levels.findIndex((_, i) => location.hash === '#level-' + (i + 1))
+  )
 const help = $('dialog')
 
 async function start() {
   await initPhysics()
-  let sim = new Siege()
-  const view = new View(sim.total * 4)
+  levels.forEach(({ name }, i) =>
+    picker.add(new Option(`Level ${String(i + 1).padStart(2, '0')}  /  ${name}`, i))
+  )
+  let level = levelFromHash()
+  let sim = new Siege(level)
+  const view = new View(4 * Math.max(...levels.map((l) => l.blocks.length)))
   const target = { x: 0, y: 6.84 }
   let sound = true,
     accumulator = 0,
@@ -24,19 +36,45 @@ async function start() {
     $('#damage').setAttribute('aria-valuenow', percentage)
     $('#damage i').style.width = percentage + '%'
     $('#count').textContent = String(sim.shots).padStart(2, '0')
-    status.textContent = sim.won ? 'Castle breached · Victory' : ''
+    status.hidden = !sim.won
     $('#fire').disabled = !sim.ready
+  }
+
+  function showLevel() {
+    picker.selectedIndex = level
+    $('#hint').textContent = levels[level].hint
+    const last = level === levels.length - 1
+    $('#status span').textContent = levels[level].name + (last ? ' · Victory' : ' breached')
+    next.textContent = last ? 'Play again' : 'Next level →'
+    next.hidden = false
+    document.body.dataset.level = level + 1
+    score()
   }
 
   function reset() {
     sim.dispose()
-    sim = new Siege()
+    sim = new Siege(level)
     aim({ x: 0, y: 6.84 })
     view.sparks.length = 0
     accumulator = 0
     dirty = true
-    score()
+    showLevel()
   }
+
+  picker.onchange = () => {
+    picker.blur()
+    location.hash = 'level-' + (picker.selectedIndex + 1)
+  }
+  next.onclick = () => {
+    location.hash = 'level-' + (((level + 1) % levels.length) + 1)
+  }
+  window.addEventListener('hashchange', () => {
+    const selected = levelFromHash()
+    if (selected !== level) {
+      level = selected
+      reset()
+    }
+  })
 
   function fire() {
     if (help.open || !sim.fire(aimAt(target.x, target.y))) return
@@ -82,7 +120,7 @@ async function start() {
   $('#help').onclick = () => help.showModal()
   $('#close').onclick = () => help.close()
   window.addEventListener('keydown', (e) => {
-    if (help.open || e.ctrlKey || e.metaKey || e.altKey) return
+    if (help.open || e.target === picker || e.ctrlKey || e.metaKey || e.altKey) return
     if (e.code.startsWith('Arrow')) keys.add(e.code)
     if (e.code === 'Space') {
       e.preventDefault()
@@ -128,7 +166,7 @@ async function start() {
     if (dirty) view.draw(sim, target, aimAt(target.x, target.y), dt)
     dirty = false
   }
-  score()
+  showLevel()
   requestAnimationFrame(frame)
 }
 

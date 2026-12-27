@@ -122,27 +122,7 @@ function gatehouse(stones) {
       y += 0.72
     }
   }
-  // The outer joints also define the spandrels. The keystone is held
-  // by compression between its neighbors, with no hidden support.
-  const polar = (r, i) => [r * Math.cos((i * Math.PI) / 9), spring + r * Math.sin((i * Math.PI) / 9)]
-  for (let i = 0; i < 9; i++) {
-    const key = i === 4
-    const inside = key ? radius - 0.22 : radius
-    stones.push(
-      prism(
-        [polar(inside, i), polar(outer, i), polar(outer, i + 1), polar(inside, i + 1)],
-        0,
-        d + (key ? 0.98 : 0.48),
-        key ? 'key' : 'trim'
-      )
-    )
-    if (key) continue
-    const [a, b] = [polar(outer, i), polar(outer, i + 1)]
-    const edge = i < 4 ? half : -half
-    stones.push(prism([a, [edge, a[1]], [edge, b[1]], b], 0, d))
-  }
-
-  let y = polar(outer, 4)[1]
+  let y = arch(stones, 0, spring, 0, d, half, radius, outer, 9)
   const row = (height, bond, extra = 0, kind) =>
     course(stones, 0, y, 0, 2 * half, height, d + extra, bond, kind)
   y = row(0.6, [1, 1, 1, 1, 1])
@@ -178,7 +158,7 @@ function gatehouse(stones) {
   crown(stones, 0, y, 0, 8.4, d, 7, true)
 }
 
-export function castle() {
+function gatehouseCastle() {
   const stones = []
   gatehouse(stones)
   for (const side of [-1, 1]) {
@@ -187,3 +167,124 @@ export function castle() {
   }
   return stones
 }
+
+// The outer joints also define the spandrels. Each keystone is held
+// by compression between its neighbors, with no hidden support.
+function arch(stones, x, spring, z, depth, half, radius, outer, count) {
+  const middle = Math.floor(count / 2)
+  const polar = (r, i) => [
+    x + r * Math.cos((i * Math.PI) / count),
+    spring + r * Math.sin((i * Math.PI) / count),
+  ]
+  for (let i = 0; i < count; i++) {
+    const key = i === middle
+    const inside = key ? radius - Math.min(0.22, radius * 0.12 + 0.02) : radius
+    const a = polar(outer, i),
+      b = polar(outer, i + 1)
+    stones.push(
+      prism(
+        [polar(inside, i), a, b, polar(inside, i + 1)],
+        z,
+        depth + (key ? 0.98 : 0.48),
+        key ? 'key' : 'trim'
+      )
+    )
+    if (key) continue
+    const edge = x + (i < middle ? half : -half)
+    stones.push(prism([a, [edge, a[1]], [edge, b[1]], b], z, depth))
+  }
+  return polar(outer, middle)[1]
+}
+
+// A row of full-depth arched windows. Each opening has two freestanding
+// jambs, so a hit between adjacent windows can undermine both arches.
+function arcade(stones, x, y, z, width, depth, count, height) {
+  const span = width / count
+  const radius = Math.min(1.06, span * 0.255)
+  const pier = span / 2 - radius
+  const outer = radius + Math.min(0.58, pier * 0.69)
+  let top
+  for (let i = 0; i < count; i++) {
+    const center = x - width / 2 + span * (i + 0.5)
+    for (const side of [-1, 1]) {
+      const post = center + side * (radius + pier / 2)
+      stones.push(box(post, y, z, pier, height, depth))
+    }
+    top = arch(stones, center, y + height, z, depth, span / 2, radius, outer, 5)
+  }
+  return top
+}
+
+function highTower(stones, x) {
+  const z = 0.22,
+    d = 2.04,
+    width = 5.9
+  const row = (y, h, bond, extra = 0, kind) => course(stones, x, y, z, width, h, d + extra, bond, kind)
+  let y = row(0, 1.35, [1, 1], 1.08, 'granite')
+  y = row(y, 1.2, [1, 2, 1], 0.72, 'granite')
+  y = row(y, 1.12, [1, 1], 0.36, 'granite')
+  y = row(y, 0.48, [1, 1, 1], 0.62, 'trim')
+  y = row(y, 0.79, [1, 2, 2, 1])
+  y = arcade(stones, x, y, z, width, d, 1, 1.46)
+  y = row(y, 0.56, [1, 1.5, 1], 0.38, 'trim')
+  y = row(y, 0.85, [1, 2, 2, 1])
+  y = arcade(stones, x, y, z, width, d, 2, 1.78)
+  y = row(y, 0.64, [1, 1, 1, 1])
+  crown(stones, x, y, z, width, d, 5, true)
+}
+
+function fortifiedWall(stones, x, width, inner) {
+  const z = -1.02,
+    d = 1.78
+  const row = (y, h, bond, extra = 0, kind) => course(stones, x, y, z, width, h, d + extra, bond, kind)
+  let y = row(0, 1.28, [1, 1], 0.78, 'granite')
+  y = row(y, 1.18, inner ? [1] : [1, 1.55], 0.5, 'granite')
+  y = row(y, 0.95, [1, 1], 0.28, 'granite')
+  if (inner) {
+    y = row(y, 0.85, [1, 1.3])
+    y = row(y, 0.73, [1.3, 1])
+    y = row(y, 0.6, [1, 1], 0.24, 'trim')
+  }
+  y = arcade(stones, x, y, z, width, d, 1, 1.16)
+  y = row(y, 0.53, [1, 1.5, 1], 0.32, 'trim')
+  const count = inner ? 2 : 3
+  const size = width / (2 * count - 1)
+  for (let i = 0; i < count; i++) {
+    stones.push(box(x + (2 * i - count + 1) * size, y, z, size, 0.84, d + 0.2))
+  }
+}
+
+function citadel() {
+  const stones = []
+  const d = 2.16,
+    half = 4.7,
+    radius = 1.8
+  for (const side of [-1, 1]) {
+    const x = (side * (half + radius)) / 2
+    const width = half - radius
+    course(stones, x, 0, 0, width, 1.24, d + 0.85, [1], 'granite')
+    course(stones, x, 1.24, 0, width, 1.18, d + 0.5, [1, 1], 'granite')
+    course(stones, x, 2.42, 0, width, 0.68, d + 0.65, [1], 'trim')
+  }
+  let y = arch(stones, 0, 3.1, 0, d, half, radius, 2.91, 9)
+  y = course(stones, 0, y, 0, 2 * half, 0.65, d, [1, 1.35, 1.35, 1])
+  y = course(stones, 0, y, 0, 2 * half, 0.48, d + 0.48, [1, 2, 2, 2, 1], 'trim')
+  y = arcade(stones, 0, y, 0, 2 * half, d, 3, 1.72)
+  y = course(stones, 0, y, 0, 2 * half, 0.75, d, [1, 1, 1, 1, 1])
+  crown(stones, 0, y, 0, 2 * half, d, 7, true)
+  for (const side of [-1, 1]) {
+    highTower(stones, side * 10.4)
+    fortifiedWall(stones, side * 6.075, 2.72, true)
+    fortifiedWall(stones, side * 15.36, 3.99, false)
+  }
+  return stones
+}
+
+export const levels = [
+  { name: 'Gatehouse', blocks: gatehouseCastle(), hint: 'Try hitting the supports beneath a tower.' },
+  {
+    name: 'High Citadel',
+    blocks: citadel(),
+    hint: 'The blue granite base resists impacts. Aim at the piers between the arched windows or just above the granite.',
+  },
+]

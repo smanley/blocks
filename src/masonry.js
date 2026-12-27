@@ -39,9 +39,11 @@ export function masonry(capacity) {
         float edge = min(dist.x,dist.y);
         float line = 1. - smoothstep(0.1,1.0,edge);
         float halo = exp(-edge*0.41);
+        float strength = abs(shade);
         float light = clamp(0.65 + dot(n,vec3(-0.34,0.58,0.18)),0.15,1.35);
-        vec3 fill = vec3(0.012,0.060,0.095) + vec3(0.014,0.112,0.12)*light*shade;
-        vec3 ink = vec3(0.19,1.,0.90) * shade;
+        vec3 fill = vec3(0.012,0.060,0.095) + vec3(0.014,0.112,0.12)*light*strength;
+        vec3 ink = shade < 0. ? vec3(0.37,0.68,1.1) : vec3(0.19,1.,0.90) * shade;
+        if (shade < 0.) fill *= vec3(1.3,0.78,1.32);
         fill += vec3(0.,0.024,0.038) * point.y * 0.08;
         gl_FragColor = vec4(fill + ink*(line*0.86 + halo*0.19), 1.);
       }`,
@@ -71,7 +73,8 @@ export function masonry(capacity) {
             : shape.kind === 'chip'
               ? 0.72
               : 1.12
-        tone.setX(i, value)
+        // The sign selects blue granite without another instance attribute.
+        tone.setX(i, shape.kind === 'granite' ? -value : value)
       }
       body.translation(position)
       body.rotation(rotation)

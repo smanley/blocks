@@ -4,8 +4,8 @@ import { initPhysics, Siege, STEP, aimAt } from '../src/physics.js'
 
 await initPhysics()
 
-function game(t) {
-  const sim = new Siege()
+function game(t, level = 0) {
+  const sim = new Siege(level)
   t.after(() => sim.dispose())
   return sim
 }
@@ -14,17 +14,19 @@ function advance(sim, seconds) {
   for (let i = 0; i < Math.round(seconds / STEP); i++) sim.step()
 }
 
-test('castle settles under gravity with no motion damage or fractures', (t) => {
-  const sim = game(t)
-  advance(sim, 5)
-  assert.equal(sim.damage, 0)
-  assert.equal(sim.stones.size, sim.total)
-  assert.equal(sim.active, false)
-  for (const { shape, body } of sim.stones.values()) {
-    assert.ok(Math.abs(body.translation().y - shape.y) < 0.1)
-    assert.ok(body.isSleeping())
-  }
-})
+for (const level of [0, 1]) {
+  test(`level ${level + 1} settles under gravity with no motion damage or fractures`, (t) => {
+    const sim = game(t, level)
+    advance(sim, 5)
+    assert.equal(sim.damage, 0)
+    assert.equal(sim.stones.size, sim.total)
+    assert.equal(sim.active, false)
+    for (const { shape, body } of sim.stones.values()) {
+      assert.ok(Math.abs(body.translation().y - shape.y) < 0.1)
+      assert.ok(body.isSleeping())
+    }
+  })
+}
 
 test('a miss through the open arch scores nothing and respects reload time', (t) => {
   const sim = game(t)
@@ -100,5 +102,57 @@ test('exactly half is insufficient, and a sequence of live shots wins', (t) => {
     assert.ok(sim.damage >= before && sim.damage <= sim.total)
   }
   assert.ok(sim.damage > sim.total / 2)
+  assert.ok(sim.won)
+})
+
+test('a shot can clear the middle window of the High Citadel', (t) => {
+  const sim = game(t, 1)
+  assert.equal([...sim.stones.values()].filter((s) => s.shape.kind === 'key').length, 14)
+  sim.fire(aimAt(0, 8.05))
+  advance(sim, 1)
+  assert.equal(sim.impacts.length, 0)
+  assert.equal(sim.damage, 0)
+})
+
+test('granite foundations absorb a hit better than a tower window pier', (t) => {
+  const base = game(t, 1),
+    pier = game(t, 1)
+  const stones = [...base.stones.values()]
+  const granite = stones.find((s) => s.shape.kind === 'granite' && s.shape.x > 10 && s.shape.y < 1)
+  const ordinary = stones.find((s) => s.shape.kind === 'stone' && s.shape.y > 9)
+  assert.ok(granite.body.mass() > ordinary.body.mass())
+  assert.ok(granite.breakImpulse / granite.body.mass() > ordinary.breakImpulse / ordinary.body.mass())
+  base.fire(aimAt(11.7, 0.72))
+  pier.fire(aimAt(10.4, 10.5))
+  advance(base, 2)
+  advance(pier, 2)
+  assert.ok(base.impacts.length && pier.impacts.length)
+  assert.ok(base.damage < pier.damage)
+})
+
+test('the citadel can be breached by targeting supports around the windows', (t) => {
+  const sim = game(t, 1)
+  for (const [x, y] of [
+    [10.4, 10.5],
+    [-10.4, 10.5],
+    [10, 5],
+    [-10, 5],
+    [9, 8],
+    [-9, 8],
+    [1.6, 8],
+    [-1.6, 8],
+    [0, 10],
+    [15, 4],
+    [-15, 4],
+    [6, 6],
+    [-6, 6],
+    [0, 5],
+    [3, 4],
+    [-3, 4],
+  ]) {
+    if (sim.won) break
+    assert.ok(sim.fire(aimAt(x, y)))
+    advance(sim, 2)
+  }
   assert.ok(sim.won)
 })

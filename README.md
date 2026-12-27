@@ -4,7 +4,20 @@ Open `dist/index.html` directly in a browser with WebGL 2 and WebAssembly. The b
 
 Aim at the castle and click to shoot, or drag to aim on a touchscreen and tap **Fire**. The arrow keys aim, Space fires, and R restores the castle. The question mark opens help and pauses play.
 
-Win by moving more than half of the 282 original stones. Each stone scores once, when it or one of its fragments travels more than 0.48 m from its starting position. Try targeting a tower below its upper window. A shot through the open gateway can miss the structure entirely.
+Win by moving more than half the original stones. Each stone scores once, when it or one of its fragments travels more than 0.48 m from its starting position. A shot through an opening can miss the structure entirely.
+
+## Levels
+
+Use the selector below the title to switch castles. **Next level** appears after the Gatehouse falls. **Play again** returns to the Gatehouse after a citadel victory. Reset rebuilds the current level. Each new round starts at zero shots and damage.
+
+| Castle | Original stones | Stones needed to win | Suggested target |
+| --- | ---: | ---: | --- |
+| [Gatehouse](dist/index.html#level-1) | 282 | 142 | Supports beneath a turret window |
+| [High Citadel](dist/index.html#level-2) | 336 | 169 | Piers between the paired windows on the tall towers |
+
+The High Citadel has 13 arched windows and a vaulted entrance. The blue granite courses use larger stones with a 65% higher fracture threshold per unit mass. All supports remain movable. The cannon and scoring rules stay the same.
+
+The original single-level source is tagged `v1.0.0`. An unchanged copy of the original build is available at `dist/v1/index.html` on this host.
 
 ## Development
 
