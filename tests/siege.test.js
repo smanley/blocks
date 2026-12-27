@@ -1,11 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { levels } from '../src/castle.js'
 import { initPhysics, Siege, STEP, aimAt } from '../src/physics.js'
 
 await initPhysics()
 
 function game(t, level = 0) {
-  const sim = new Siege(level)
+  const sim = new Siege(levels[level])
   t.after(() => sim.dispose())
   return sim
 }

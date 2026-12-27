@@ -24,8 +24,17 @@
         ><span>Vector <b>Siege</b></span>
       </h1>
       <div id="picker">
-        <select id="level" aria-label="Choose level"></select>
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" /></svg>
+        <div class="level-select">
+          <select id="level" aria-label="Choose level"></select>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" /></svg>
+        </div>
+        <button id="shuffle" title="New castle at this stage" aria-label="New castle at this stage" hidden>
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2c2 0 3-1 5-3m4-6c2-2 3-3 5-3h2m-3-3 3 3-3 3"
+            />
+          </svg>
+        </button>
       </div>
       <section id="score">
         <div><label for="damage">Damage</label><strong id="percent">0%</strong></div>
@@ -42,6 +51,10 @@
         <small id="target"></small>
       </section>
       <nav>
+        <div id="mode" role="group" aria-label="Game mode">
+          <button id="campaign" aria-pressed="true">Campaign</button>
+          <button id="random" aria-pressed="false">Random</button>
+        </div>
         <button id="sound" aria-label="Mute sound" title="Mute sound">
           <svg viewBox="0 0 24 24">
             <path d="M3 9h4l5-5v16l-5-5H3Z" />
@@ -85,10 +98,7 @@
     </aside>
     <dialog>
       <h2>How to play</h2>
-      <p>
-        <span id="objective"></span> Use the level selector to switch castles or choose Next level after a
-        victory.
-      </p>
+      <p><span id="objective"></span> <span id="rules"></span></p>
       <p id="hint"></p>
       <p>Move the mouse to aim and click to fire. On a touchscreen, drag to aim and tap <b>Fire</b>.</p>
       <p>Use the arrow keys to aim, Space to fire and R to rebuild.</p>

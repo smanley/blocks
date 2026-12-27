@@ -1,6 +1,7 @@
 import './style.css'
 import { Siege, STEP, initPhysics, aimAt } from './physics.js'
 import { levels } from './castle.js'
+import { randomCastle, STAGES } from './random.js'
 import { View } from './view.js'
 import { enableAudio, boom } from './sound.js'
 
@@ -9,21 +10,30 @@ const clamp = (n, min, max) => Math.max(min, Math.min(max, n))
 const status = $('#status')
 const picker = $('#level')
 const next = $('#next')
-const levelFromHash = () =>
-  Math.max(
-    0,
-    levels.findIndex((_, i) => location.hash === '#level-' + (i + 1))
-  )
 const help = $('dialog')
+const number = (n) => String(n).padStart(2, '0')
+const newSeed = () =>
+  Math.floor(Math.random() * 0x100000000)
+    .toString(16)
+    .padStart(8, '0')
+
+function route() {
+  if (location.hash === '#random') {
+    history.replaceState(null, '', '#random-1-' + newSeed())
+  }
+  const match = /^#random-(\d+)-([0-9a-f]{8})$/i.exec(location.hash)
+  if (match && +match[1] >= 1 && +match[1] <= STAGES) {
+    return { stage: +match[1], seed: match[2] }
+  }
+  const index = levels.findIndex((_, i) => location.hash === '#level-' + (i + 1))
+  return { stage: Math.max(0, index) + 1 }
+}
 
 async function start() {
   await initPhysics()
-  levels.forEach(({ name }, i) =>
-    picker.add(new Option(`Level ${String(i + 1).padStart(2, '0')}  /  ${name}`, i))
-  )
-  let level = levelFromHash()
-  let sim = new Siege(level)
-  const view = new View(4 * Math.max(...levels.map((l) => l.blocks.length)))
+  const view = new View()
+  let sim, stage, seed, castle
+  let campaignStage = 1
   const target = { x: 0, y: 6.84 }
   let sound = true,
     accumulator = 0,
@@ -40,45 +50,70 @@ async function start() {
     $('#fire').disabled = !sim.ready
   }
 
-  function showLevel() {
-    picker.selectedIndex = level
-    const { goal, strict, hint } = levels[level]
+  function loadLevel() {
+    const selected = route()
+    stage = selected.stage
+    seed = selected.seed
+    castle = seed ? randomCastle(parseInt(seed, 16), stage) : levels[stage - 1]
+    if (!seed) campaignStage = stage
+    const { goal, strict, hint, name } = castle
+    const count = seed ? STAGES : levels.length
+    const last = stage === count
+    picker.replaceChildren()
+    for (let i = 1; i <= count; i++) {
+      const label = seed
+        ? `Stage ${number(i)} / ${number(count)}`
+        : `Level ${number(i)} / ${levels[i - 1].name}`
+      picker.add(new Option(label, i - 1))
+    }
+    picker.selectedIndex = stage - 1
+    $('#campaign').setAttribute('aria-pressed', !seed)
+    $('#random').setAttribute('aria-pressed', Boolean(seed))
+    $('#shuffle').hidden = !seed
     $('#target').textContent = `Target ${strict ? '>' : '≥'} ${goal}%`
     $('#damage').style.setProperty('--goal', goal + '%')
-    $('#objective').textContent = `Move at least ${sim.required} of ${sim.total} stones to win.`
+    $('#rules').textContent = seed
+      ? 'Each stage gets bigger. Shuffle generates a new castle at this stage. Reset retries this layout.'
+      : 'Use the level selector to switch castles or choose Next level after a victory.'
     $('#hint').textContent = hint
-    const last = level === levels.length - 1
-    $('#status span').textContent = levels[level].name + (last ? ' · Victory' : ' breached')
-    next.textContent = last ? 'Play again' : 'Next level →'
+    $('#status span').textContent = name + (last ? ' · Victory' : ' breached')
+    next.textContent = last ? (seed ? 'New run' : 'Play again') : seed ? 'Next stage →' : 'Next level →'
     next.hidden = false
-    document.body.dataset.level = level + 1
-    score()
+    document.body.dataset.level = seed ? 'random' : stage
+    view.prepare(castle)
+    reset()
   }
 
   function reset() {
-    sim.dispose()
-    sim = new Siege(level)
+    sim?.dispose()
+    sim = new Siege(castle)
+    $('#objective').textContent = `Move at least ${sim.required} of ${sim.total} stones to win.`
     aim({ x: 0, y: 6.84 })
     view.sparks.length = 0
     accumulator = 0
     dirty = true
-    showLevel()
+    score()
   }
 
+  function go(n, key) {
+    location.hash = key ? `random-${n}-${key}` : `level-${n}`
+  }
+  $('#campaign').onclick = () => {
+    if (seed) go(campaignStage)
+  }
+  $('#random').onclick = () => {
+    if (!seed) go(1, newSeed())
+  }
+  $('#shuffle').onclick = () => go(stage, newSeed())
   picker.onchange = () => {
     picker.blur()
-    location.hash = 'level-' + (picker.selectedIndex + 1)
+    go(picker.selectedIndex + 1, seed)
   }
   next.onclick = () => {
-    location.hash = 'level-' + (((level + 1) % levels.length) + 1)
+    if (seed && stage === STAGES) go(1, newSeed())
+    else go((stage % (seed ? STAGES : levels.length)) + 1, seed)
   }
-  window.addEventListener('hashchange', () => {
-    const selected = levelFromHash()
-    if (selected !== level) {
-      level = selected
-      reset()
-    }
-  })
+  window.addEventListener('hashchange', loadLevel)
 
   function fire() {
     if (help.open || !sim.fire(aimAt(target.x, target.y))) return
@@ -91,14 +126,14 @@ async function start() {
   }
 
   function aim({ x, y }) {
-    target.x = clamp(x, -19, 19)
-    target.y = clamp(y, 0.24, 15)
+    target.x = clamp(x, -view.limitX, view.limitX)
+    target.y = clamp(y, 0.24, view.limitY)
     dirty = true
   }
 
   function point(e) {
     const location = view.target(e.clientX, e.clientY)
-    const inside = Math.abs(location.x) <= 19 && location.y >= 0 && location.y <= 15
+    const inside = Math.abs(location.x) <= view.limitX && location.y >= 0 && location.y <= view.limitY
     if (e.pointerType === 'mouse') {
       e.currentTarget.style.cursor = inside ? 'none' : 'default'
       if (!inside) return false
@@ -170,7 +205,7 @@ async function start() {
     if (dirty) view.draw(sim, target, aimAt(target.x, target.y), dt)
     dirty = false
   }
-  showLevel()
+  loadLevel()
   requestAnimationFrame(frame)
 }
 

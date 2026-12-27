@@ -6,7 +6,20 @@ Aim at the castle and click to shoot, or drag to aim on a touchscreen and tap **
 
 Win by reaching the damage target shown above each castle. Each stone scores once, when it or one of its fragments travels more than 0.48 m from its starting position. A shot through an opening can miss the structure entirely.
 
-## Levels
+## Game modes
+
+Use the **Campaign** and **Random** buttons in the upper right. Switching modes starts a fresh round.
+
+### Random
+
+Each [random run](dist/index.html#random) has eight stages. Each castle is wider and taller than the last, with more stones. The generator varies the placement of towers, arch sizes, window openings, parapets and masonry joints. The first three castles have a single line of defenses. From stage four onward there is one additional wall, shown in green. Later castles add more towers and upper floors.
+
+- Win by moving over 50% of the original stones on stage one, at least 65% on stage two and at least 75% on stages three through eight.
+- **Next stage** continues the run. **New run** after stage eight starts a fresh sequence. Use the stage selector to practice a particular difficulty.
+- **Shuffle** generates a different layout at the current stage. **Reset** or **R** restores the exact same layout.
+- The browser address includes the stage and seed. Copy it to replay the same castle elsewhere. Shots and damage are reset when opening the link.
+
+### Campaign
 
 Use the selector below the title to switch castles. **Next level** appears after the first two victories. **Play again** returns to the Gatehouse after the third. Reset rebuilds the current level. Each new round starts at zero shots and damage.
 
@@ -33,6 +46,7 @@ With Node.js 24 and npm installed, run `npm ci` and then the following commands 
 ## Design
 
 - `src/castle.js` defines the courses and convex profiles. The arch is self-supporting. Its wedges, keystone and spandrels have independent colliders.
+- `src/random.js` assembles seeded layouts using the same masonry builders. Stage-specific size ranges keep later layouts larger even after shuffling.
 - `src/physics.js` uses Rapier at 80 fixed steps per second with lengths in metres and masses in tonnes. Blocks use volume-based mass, friction and gravity. Continuous collision detection is enabled on cannonballs. A sufficiently high contact impulse per unit mass splits a stone into four convex parts that inherit the parent's motion. This is a bounded approximation of brittle fracture. There is no mortar or finite-element stress model.
 - `src/masonry.js` maps the same profiles onto instanced geometry. The castle and its fragments use a single WebGL draw call. `src/view.js` handles projection and effects, `src/cannon.js` builds the gun, and `src/landscape.js` paints a cached backdrop.
 - `src/main.js` connects controls, scoring and rendering. The game skips physics and rendering while the scene and controls are stationary.

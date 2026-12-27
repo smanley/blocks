@@ -7,7 +7,7 @@ export function prism(points, z, depth, kind = 'stone') {
   return { x, y, z, profile, depth, kind }
 }
 
-function box(x, bottom, z, width, height, depth, kind) {
+export function box(x, bottom, z, width, height, depth, kind) {
   const left = x - width / 2,
     right = x + width / 2
   const top = bottom + height
@@ -26,7 +26,7 @@ function box(x, bottom, z, width, height, depth, kind) {
 
 // Relative block lengths define the bond. Staggering the joints lets a block
 // bridge two supports and transfers impacts across adjacent columns.
-function course(stones, x, y, z, width, height, depth, bond, kind) {
+export function course(stones, x, y, z, width, height, depth, bond, kind) {
   let left = x - width / 2
   const unit = width / bond.reduce((a, b) => a + b)
   for (const length of bond) {
@@ -37,7 +37,7 @@ function course(stones, x, y, z, width, height, depth, bond, kind) {
   return y + height
 }
 
-function crown(stones, x, y, z, width, depth, count, flag) {
+export function crown(stones, x, y, z, width, depth, count, flag) {
   // Projecting corbels support a wider parapet.
   for (let i = 0; i < count; i++) {
     const l = x - width / 2 + (i * width) / count
@@ -170,7 +170,7 @@ function gatehouseCastle() {
 
 // The outer joints also define the spandrels. Each keystone is held
 // by compression between its neighbors, with no hidden support.
-function arch(stones, x, spring, z, depth, half, radius, outer, count) {
+export function arch(stones, x, spring, z, depth, half, radius, outer, count) {
   const middle = Math.floor(count / 2)
   const polar = (r, i) => [
     x + r * Math.cos((i * Math.PI) / count),
@@ -198,7 +198,7 @@ function arch(stones, x, spring, z, depth, half, radius, outer, count) {
 
 // A row of full-depth arched windows. Each opening has two freestanding
 // jambs, so a hit between adjacent windows can undermine both arches.
-function arcade(stones, x, y, z, width, depth, count, height) {
+export function arcade(stones, x, y, z, width, depth, count, height) {
   const span = width / count
   const radius = Math.min(1.06, span * 0.255)
   const pier = span / 2 - radius

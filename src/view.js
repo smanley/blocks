@@ -47,7 +47,7 @@ function perspective(camera, width, height, horizon, focal) {
 }
 
 export class View {
-  constructor(capacity) {
+  constructor() {
     this.renderer = new THREE.WebGLRenderer({
       canvas: document.querySelector('#scene'),
       alpha: true,
@@ -59,10 +59,9 @@ export class View {
     this.camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200)
     this.camera.position.copy(eye)
     this.gunCamera = this.camera.clone()
-    this.stones = masonry(capacity)
     this.flags = Array.from({ length: 3 }, pennant)
     this.balls = Array.from({ length: MAX_BALLS }, projectile)
-    this.world.add(this.stones.mesh, ...this.flags, ...this.balls)
+    this.world.add(...this.flags, ...this.balls)
     this.foreground = new THREE.Scene()
     this.gun = cannon()
     const light = new THREE.DirectionalLight(0xffe7b4, 2.8)
@@ -71,6 +70,25 @@ export class View {
     this.reticle = document.querySelector('#reticle')
     this.effects = document.querySelector('#effects').getContext('2d')
     this.sparks = []
+  }
+
+  prepare({ blocks, halfWidth = 0, height = 0 }) {
+    // Reserve enough instances for four pieces per stone, reusing buffers
+    // across restarts and smaller castles.
+    const capacity = blocks.length * 4
+    if (!this.stones || this.stones.mesh.instanceMatrix.count < capacity) {
+      if (this.stones) {
+        const { mesh } = this.stones
+        this.world.remove(mesh)
+        mesh.dispose()
+        mesh.geometry.dispose()
+        mesh.material.dispose()
+      }
+      this.stones = masonry(capacity)
+      this.world.add(this.stones.mesh)
+    }
+    this.limitX = Math.max(19, halfWidth + 0.4)
+    this.limitY = Math.max(15, height + 0.3)
     this.resize()
   }
 
@@ -78,7 +96,9 @@ export class View {
     const w = innerWidth,
       h = innerHeight
     this.ratio = Math.min(devicePixelRatio, 2)
-    this.focal = Math.min(1.05 * h, 0.9 * w)
+    // Leave room for the pennants and controls on the tallest stages.
+    this.focal = Math.min(1.05 * h, 0.9 * w, (12.8 * h) / (this.limitY - 3.2))
+    if (this.limitX > 19) this.focal = Math.min(this.focal, (16.3 * w) / this.limitX)
     this.horizon = h * (w < h ? 0.49 : 0.535)
     this.renderer.setPixelRatio(this.ratio)
     this.renderer.setSize(w, h, false)

@@ -1,5 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-compat'
-import { levels, prism } from './castle.js'
+import { prism } from './castle.js'
 
 export const STEP = 1 / 80
 export const PIVOT = { x: 0, y: 2.6, z: 29.6 }
@@ -87,7 +87,7 @@ function transform(p, q, v) {
 }
 
 export class Siege {
-  constructor(level = 0) {
+  constructor({ blocks, goal, strict }) {
     this.world = new RAPIER.World({ x: 0, y: -GRAVITY, z: 0 })
     this.world.timestep = STEP
     this.world.numSolverIterations = 6
@@ -108,7 +108,6 @@ export class Siege {
     this.active = false
     this.broken = new Set()
     this.position = { x: 0, y: 0, z: 0 }
-    const { blocks, goal, strict } = levels[level]
     this.total = blocks.length
     const threshold = (this.total * goal) / 100
     this.required = strict ? Math.floor(threshold) + 1 : Math.ceil(threshold)
