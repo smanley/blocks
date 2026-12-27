@@ -1,0 +1,19 @@
+{
+  "name": "vector-siege",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node --test",
+    "build": "node build.mjs",
+    "start": "node build.mjs --serve"
+  },
+  "type": "module",
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "@fontsource/ibm-plex-mono": "^6.0.1",
+    "@fontsource/orbitron": "^6.0.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

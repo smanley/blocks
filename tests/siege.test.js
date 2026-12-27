@@ -1,0 +1,104 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { initPhysics, Siege, STEP, aimAt } from '../src/physics.js'
+
+await initPhysics()
+
+function game(t) {
+  const sim = new Siege()
+  t.after(() => sim.dispose())
+  return sim
+}
+
+function advance(sim, seconds) {
+  for (let i = 0; i < Math.round(seconds / STEP); i++) sim.step()
+}
+
+test('castle settles under gravity with no motion damage or fractures', (t) => {
+  const sim = game(t)
+  advance(sim, 5)
+  assert.equal(sim.damage, 0)
+  assert.equal(sim.stones.size, sim.total)
+  assert.equal(sim.active, false)
+  for (const { shape, body } of sim.stones.values()) {
+    assert.ok(Math.abs(body.translation().y - shape.y) < 0.1)
+    assert.ok(body.isSleeping())
+  }
+})
+
+test('a miss through the open arch scores nothing and respects reload time', (t) => {
+  const sim = game(t)
+  assert.ok(sim.fire(aimAt(0, 1.6)))
+  assert.ok(!sim.fire(aimAt(0, 5)))
+  advance(sim, 2)
+  assert.equal(sim.shots, 1)
+  assert.equal(sim.damage, 0)
+  assert.ok(sim.ready)
+})
+
+test('a keystone hit breaks a real wedge into pieces of equal combined mass', (t) => {
+  const sim = game(t)
+  const key = [...sim.stones.values()].find((s) => s.shape.kind === 'key')
+  const mass = key.body.mass()
+  const [a, b, c, d] = key.shape.profile
+  assert.ok(Math.hypot(c[0] - b[0], c[1] - b[1]) > Math.hypot(d[0] - a[0], d[1] - a[1]))
+  sim.fire(aimAt(0, key.shape.y))
+  advance(sim, 1.5)
+  const chips = [...sim.stones.values()].filter((s) => s.source === key.source)
+  assert.equal(chips.length, 4)
+  const sum = chips.reduce((n, s) => n + s.body.mass(), 0)
+  assert.ok(Math.abs(sum - mass) < 0.001)
+  assert.ok(key.source.moved)
+  const moved = new Set([...sim.stones.values()].filter((s) => s.source.moved).map((s) => s.source))
+  assert.equal(sim.damage, moved.size)
+})
+
+test('a low shot transfers motion into the upper turret, followed by collapse', (t) => {
+  const sim = game(t)
+  const upper = [...sim.stones.values()].filter((s) => s.shape.x < -11 && s.shape.y > 8)
+  sim.fire(aimAt(-14, 4))
+  advance(sim, 0.6)
+  assert.ok(upper.some((s) => s.body.isValid() && Math.abs(s.body.linvel().z) > 0.1))
+  advance(sim, 3.4)
+  assert.ok(upper.some((s) => s.source.moved))
+  assert.ok(
+    [...sim.stones.values()].some(
+      (s) => s.shape.x < -11 && s.shape.y > 8 && s.shape.y - s.body.translation().y > 1
+    )
+  )
+})
+
+test('loss of support sends stones from the parapet to the ground', (t) => {
+  const sim = game(t)
+  sim.fire(aimAt(-14, 6))
+  advance(sim, 4)
+  assert.ok([...sim.stones.values()].some((s) => s.shape.y > 9 && s.body.translation().y < 1))
+})
+
+test('exactly half is insufficient, and a sequence of live shots wins', (t) => {
+  const sim = game(t)
+  assert.equal(sim.total % 2, 0)
+  sim.damage = sim.total / 2
+  assert.equal(sim.won, false)
+  sim.damage = 0
+  for (const [x, y] of [
+    [-14, 4],
+    [14, 4],
+    [-8, 3],
+    [8, 3],
+    [2, 4],
+    [-2, 4],
+    [0, 9],
+    [-14, 6],
+    [14, 6],
+    [0, 6],
+  ]) {
+    if (sim.won) break
+    const before = sim.damage
+    assert.ok(sim.fire(aimAt(x, y)))
+    advance(sim, 2)
+    assert.ok(sim.damage >= before && sim.damage <= sim.total)
+  }
+  assert.ok(sim.damage > sim.total / 2)
+  assert.ok(sim.won)
+})
