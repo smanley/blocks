@@ -14,7 +14,15 @@ function advance(sim, seconds) {
   for (let i = 0; i < Math.round(seconds / STEP); i++) sim.step()
 }
 
-for (const level of [0, 1]) {
+for (const [level, required] of [142, 219, 355].entries()) {
+  test(`level ${level + 1} requires ${required} displaced stones`, (t) => {
+    const sim = game(t, level)
+    sim.damage = required - 1
+    assert.equal(sim.won, false)
+    sim.damage++
+    assert.equal(sim.won, true)
+  })
+
   test(`level ${level + 1} settles under gravity with no motion damage or fractures`, (t) => {
     const sim = game(t, level)
     advance(sim, 5)
@@ -77,12 +85,8 @@ test('loss of support sends stones from the parapet to the ground', (t) => {
   assert.ok([...sim.stones.values()].some((s) => s.shape.y > 9 && s.body.translation().y < 1))
 })
 
-test('exactly half is insufficient, and a sequence of live shots wins', (t) => {
+test('the gatehouse can be breached with a sequence of live shots', (t) => {
   const sim = game(t)
-  assert.equal(sim.total % 2, 0)
-  sim.damage = sim.total / 2
-  assert.equal(sim.won, false)
-  sim.damage = 0
   for (const [x, y] of [
     [-14, 4],
     [14, 4],
@@ -155,4 +159,52 @@ test('the citadel can be breached by targeting supports around the windows', (t)
     advance(sim, 2)
   }
   assert.ok(sim.won)
+})
+
+test('the outer wall shields the ward while both gates leave a line of fire to the keep', (t) => {
+  const wall = game(t, 2)
+  wall.fire(aimAt(8, 2))
+  advance(wall, 1.65)
+  assert.ok(wall.impacts[0].z > 4)
+  assert.ok(wall.damage > 0)
+  for (const { shape, source } of wall.stones.values()) {
+    if (shape.z < 2) assert.equal(source.moved, false)
+  }
+  const gate = game(t, 2)
+  gate.fire(aimAt(0, 1.8))
+  advance(gate, 1)
+  assert.ok(gate.impacts[0].z < -2)
+})
+
+test('all three defenses can be breached in a single round', (t) => {
+  const sim = game(t, 2)
+  const volley = [
+    [-14, 4],
+    [14, 4],
+    [-8, 2],
+    [8, 2],
+    [-8, 7],
+    [8, 7],
+    [0, 4.6],
+    [-3, 4],
+    [3, 4],
+    [0, 7],
+    [0, 11.3],
+    [-3, 10.2],
+    [3, 10.2],
+    [-11, 2],
+    [11, 2],
+    [-5, 2],
+    [5, 2],
+    [-8, 5],
+    [8, 5],
+  ]
+  for (const [x, y] of volley) {
+    if (sim.won) break
+    assert.ok(sim.fire(aimAt(x, y)))
+    advance(sim, 1.65)
+  }
+  assert.ok(sim.won)
+  const moved = [...sim.stones.values()].filter((stone) => stone.source.moved)
+  for (const z of [-4.6, 0, 4.4]) assert.ok(moved.some((s) => Math.abs(s.shape.z - z) < 2))
 })

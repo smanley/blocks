@@ -280,11 +280,112 @@ function citadel() {
   return stones
 }
 
+// Three free-standing lines of masonry. Leave room between them for
+// collapsing walls, ricochets and direct shots through both gates.
+function outerWall(stones) {
+  const z = 4.4,
+    d = 1.36
+  const half = 3.25,
+    radius = 1.45
+  for (const side of [-1, 1]) {
+    const x = (side * (half + radius)) / 2
+    course(stones, x, 0, z, half - radius, 1, d + 0.4, [1], 'granite')
+    course(stones, x, 1, z, half - radius, 1, d + 0.2, [1, 1])
+  }
+  let y = arch(stones, 0, 2, z, d, half, radius, 2.19, 7)
+  y = course(stones, 0, y, z, 2 * half, 0.5, d + 0.36, [1, 1.5, 1], 'trim')
+  for (let i = -2; i <= 2; i++) stones.push(box(i * 1.42, y, z, 0.81, 0.84, d + 0.24))
+
+  for (const side of [-1, 1]) {
+    const x = side * 6.95
+    let y = course(stones, x, 0, z, 7.36, 1.04, d + 0.54, [1, 1, 1], 'granite')
+    for (const bond of [
+      [1, 2, 2, 2, 1],
+      [1, 1, 1, 1],
+      [1, 2, 2, 2, 1],
+    ]) {
+      y = course(stones, x, y, z, 7.36, 0.75, d, bond)
+    }
+    y = course(stones, x, y, z, 7.36, 0.4, d + 0.24, [1, 1, 1, 1], 'trim')
+    for (let i = -2; i <= 2; i++) stones.push(box(x + i * 1.61, y, z, 0.84, 0.82, d))
+
+    const end = side * 12.7
+    y = course(stones, end, 0, z, 4.1, 1.23, d + 0.82, [1, 1], 'granite')
+    y = course(stones, end, y, z, 4.1, 1.06, d + 0.32, [1, 1.35, 1])
+    y = course(stones, end, y, z, 4.1, 0.76, d + 0.2, [1, 1])
+    y = arcade(stones, end, y, z, 4.1, d + 0.25, 1, 1.28)
+    y = course(stones, end, y, z, 4.1, 0.54, d + 0.2, [1, 1, 1])
+    crown(stones, end, y, z, 4.1, d + 0.2, 3, false)
+  }
+}
+
+function innerWard(stones) {
+  const z = 0,
+    d = 1.68
+  for (const side of [-1, 1]) {
+    const post = side * 4
+    let y = course(stones, post, 0, z, 2.7, 1.22, d + 0.54, [1], 'granite')
+    y = course(stones, post, y, z, 2.7, 1.22, d, [1, 1])
+    course(stones, post, y, z, 2.7, 1.22, d, [1])
+    const x = side * 8.24,
+      width = 5.74
+    y = course(stones, x, 0, z, width, 1.26, d + 0.8, [1, 1], 'granite')
+    for (let i = 0; i < 5; i++) {
+      y = course(stones, x, y, z, width, 0.96, d, i % 2 ? [1, 1, 1] : [1, 2, 2, 1])
+    }
+    y = course(stones, x, y, z, width, 0.56, d + 0.3, [1, 1, 1], 'trim')
+    y = course(stones, x, y, z, width, 0.8, d, [1, 2, 2, 1])
+    y = arcade(stones, x, y, z, width, d, 2, 1.9)
+    y = course(stones, x, y, z, width, 0.62, d, [1, 1, 1, 1])
+    crown(stones, x, y, z, width, d, 5, true)
+  }
+  const y = arch(stones, 0, 3.66, z, d, 5.35, 2.65, 3.65, 9)
+  crown(stones, 0, y, z, 9.86, d, 7, false)
+}
+
+function keep(stones) {
+  const z = -4.6,
+    d = 1.86,
+    width = 11.4
+  const row = (y, h, bond, extra = 0, kind) => course(stones, 0, y, z, width, h, d + extra, bond, kind)
+  let y = row(0, 1.25, [1, 1, 1, 1], 0.62, 'granite')
+  for (let i = 0; i < 6; i++) {
+    y = row(y, 1.02, i % 2 ? [1, 1, 1, 1, 1] : [1, 2, 2, 2, 2, 1])
+  }
+  y = row(y, 0.62, [1, 2, 2, 2, 2, 1], 0.42, 'trim')
+  y = arcade(stones, 0, y, z, width, d, 3, 1.32)
+  y = row(y, 0.66, [1, 1, 1, 1, 1], 0.32, 'trim')
+  y = arcade(stones, 0, y, z, width, d, 4, 2.1)
+  y = row(y, 0.73, [1, 1, 1, 1, 1, 1])
+  crown(stones, 0, y, z, width, d, 9, true)
+}
+
+function tripleCrown() {
+  const stones = []
+  outerWall(stones)
+  innerWard(stones)
+  keep(stones)
+  return stones
+}
+
 export const levels = [
-  { name: 'Gatehouse', blocks: gatehouseCastle(), hint: 'Try hitting the supports beneath a tower.' },
+  {
+    name: 'Gatehouse',
+    goal: 50,
+    strict: true,
+    blocks: gatehouseCastle(),
+    hint: 'Try hitting the supports beneath a tower.',
+  },
   {
     name: 'High Citadel',
+    goal: 65,
     blocks: citadel(),
     hint: 'The blue granite base resists impacts. Aim at the piers between the arched windows or just above the granite.',
+  },
+  {
+    name: 'Triple Crown',
+    goal: 75,
+    blocks: tripleCrown(),
+    hint: 'Break through the low outer wall, target the twin towers, then bring down the keep. A shot through both gates can reach its base.',
   },
 ]

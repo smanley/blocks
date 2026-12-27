@@ -108,13 +108,15 @@ export class Siege {
     this.active = false
     this.broken = new Set()
     this.position = { x: 0, y: 0, z: 0 }
-    const { blocks } = levels[level]
+    const { blocks, goal, strict } = levels[level]
     this.total = blocks.length
+    const threshold = (this.total * goal) / 100
+    this.required = strict ? Math.floor(threshold) + 1 : Math.ceil(threshold)
     for (const shape of blocks) this.addStone(shape, shape, { moved: false })
   }
 
   get won() {
-    return this.damage * 2 > this.total
+    return this.damage >= this.required
   }
   get ready() {
     return this.time >= this.readyAt

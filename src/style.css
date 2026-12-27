@@ -119,7 +119,7 @@ strong {
 #damage:after {
   content: '';
   position: absolute;
-  left: 50%;
+  left: var(--goal);
   height: 14px;
   width: 2px;
   top: -3px;
@@ -477,5 +477,15 @@ body[data-level='2'] #land {
   #status {
     white-space: normal;
     width: 80%;
+  }
+}
+
+body[data-level='3'] #land {
+  filter: hue-rotate(-23deg) saturate(0.88);
+}
+
+@media (max-height: 375px) {
+  header {
+    top: 6px;
   }
 }

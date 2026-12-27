@@ -42,7 +42,11 @@ async function start() {
 
   function showLevel() {
     picker.selectedIndex = level
-    $('#hint').textContent = levels[level].hint
+    const { goal, strict, hint } = levels[level]
+    $('#target').textContent = `Target ${strict ? '>' : '≥'} ${goal}%`
+    $('#damage').style.setProperty('--goal', goal + '%')
+    $('#objective').textContent = `Move at least ${sim.required} of ${sim.total} stones to win.`
+    $('#hint').textContent = hint
     const last = level === levels.length - 1
     $('#status span').textContent = levels[level].name + (last ? ' · Victory' : ' breached')
     next.textContent = last ? 'Play again' : 'Next level →'
