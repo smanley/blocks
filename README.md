@@ -1,12 +1,14 @@
 # Vector Siege for mobile
 
+**[Play Vector Siege](https://smanley.github.io/blocks/)** · [Desktop](https://smanley.github.io/blocks/desktop/) · [Mobile](https://smanley.github.io/blocks/mobile/)
+
 This standalone build is based on v1.3.0. The original LAN game stays on port 4173. The mobile copy uses port 4174. To compare the same random castle, use the same hash in both URLs, for example `#random-8-1234abcd`.
 
 The mobile build runs at 60 fixed physics steps per second with four solver iterations per step. It limits catch-up to two steps per frame to keep input responsive under load. Under severe load the simulation can slow down. Impacts and collapses can play out differently from v1.3.0. The castles, win conditions and game modes are unchanged.
 
 Moving 3D objects render at up to 1.5 times CSS resolution with a 900,000 pixel limit. The terrain retains its original detail. Larger touch controls leave clearance for the camera cutout and home indicator.
 
-Open `dist/index.html` directly in a browser with WebGL 2 and WebAssembly. The build includes its fonts, code and physics engine. It works offline and needs no server.
+The game runs in a browser with WebGL 2 and WebAssembly. To play offline, follow the build instructions below and open `dist/index.html`. It includes the fonts, code and physics engine.
 
 On a touchscreen, drag anywhere on the playfield to adjust aim in any direction, or tap the castle to aim directly. Lift and reposition your thumb to continue a drag. Tap **Fire** to shoot. With a mouse, aim at the castle and click to shoot. The arrow keys aim, Space fires, and R restarts the stage. The question mark opens help and pauses play.
 
@@ -18,7 +20,7 @@ Use the **Campaign** and **Random** buttons in the upper right. Switching modes 
 
 ### Random
 
-Each [random run](dist/index.html#random) has eight stages. Each castle is wider and taller than the last, with more stones. The generator varies the placement of towers, arch sizes, window openings, parapets and masonry joints. The first three castles have a single line of defenses. From stage four onward there is one additional wall, shown in green. Later castles add more towers and upper floors.
+Each [random run](https://smanley.github.io/blocks/mobile/#random) has eight stages. Each castle is wider and taller than the last, with more stones. The generator varies the placement of towers, arch sizes, window openings, parapets and masonry joints. The first three castles have a single line of defenses. From stage four onward there is one additional wall, shown in green. Later castles add more towers and upper floors.
 
 - Win by moving over 50% of the original stones on stage one, at least 65% on stage two and at least 75% on stages three through eight.
 - **Next stage** continues the run. **New run** after stage eight starts a fresh sequence. Use the stage selector to practice a particular difficulty.
@@ -31,9 +33,9 @@ Use the selector below the title to switch castles. **Next level** appears after
 
 | Castle | Damage target | Original stones | Stones needed to win | Suggested target |
 | --- | ---: | ---: | ---: | --- |
-| [Gatehouse](dist/index.html#level-1) | Over 50% | 282 | 142 | Supports beneath a turret window |
-| [High Citadel](dist/index.html#level-2) | At least 65% | 336 | 219 | Piers between the paired windows on the tall towers |
-| [Triple Crown](dist/index.html#level-3) | At least 75% | 473 | 355 | Outer wall, twin towers, then the upper keep |
+| [Gatehouse](https://smanley.github.io/blocks/mobile/#level-1) | Over 50% | 282 | 142 | Supports beneath a turret window |
+| [High Citadel](https://smanley.github.io/blocks/mobile/#level-2) | At least 65% | 336 | 219 | Piers between the paired windows on the tall towers |
+| [Triple Crown](https://smanley.github.io/blocks/mobile/#level-3) | At least 75% | 473 | 355 | Outer wall, twin towers, then the upper keep |
 
 The High Citadel has 13 arched windows and a vaulted entrance. The blue granite courses use larger stones with a 65% higher fracture threshold per unit mass. All supports remain movable. The same cannon serves all three levels.
 
