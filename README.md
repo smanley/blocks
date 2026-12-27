@@ -2,6 +2,8 @@
 
 **[Play Vector Siege](https://smanley.github.io/blocks/)** · [Desktop](https://smanley.github.io/blocks/desktop/) · [Mobile](https://smanley.github.io/blocks/mobile/)
 
+[Game design](docs/game-design.md) · [Engine and testing](docs/engineering.md) · [Version history and future plans](docs/history.md)
+
 The game runs in a browser with WebGL 2 and WebAssembly. To play offline, follow the build instructions below and open `dist/index.html`. It includes the fonts, code and physics engine.
 
 Aim at the castle and click to shoot, or drag to aim on a touchscreen and tap **Fire**. The arrow keys aim, Space fires, and R restarts the stage. The question mark opens help and pauses play.
