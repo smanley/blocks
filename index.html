@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#030810">
+    <meta name="description" content="Play Vector Siege. Aim a cannon at a wireframe castle and watch the stonework tumble. Three campaign levels and eight stages of random castles.">
+    <title>Vector Siege</title>
+    <style>
+      body { background: #030810; color: #e9f8ff; font: 1rem monospace; text-align: center; padding: 18vh 1rem; }
+      a { color: #59ffdc; display: inline-block; padding: 1rem; }
+    </style>
+    <script>
+      const mobile = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && !matchMedia('(hover: hover)').matches)
+      location.replace((mobile ? 'mobile/' : 'desktop/') + location.search + location.hash)
+    </script>
+  </head>
+  <body>
+    <h1>Vector Siege</h1>
+    <noscript>Enable JavaScript to play.</noscript>
+    <a href="desktop/">Play on desktop</a>
+    <a href="mobile/">Play on mobile</a>
+  </body>
+</html>
