@@ -8,7 +8,10 @@ export function enableAudio() {
     const data = noise.getChannelData(0)
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
   }
-  if (context.state === 'suspended') context.resume()
+  if (context.state !== 'running') {
+    // Mobile audio may be interrupted. Retry on the next user gesture.
+    context.resume().catch(() => {})
+  }
 }
 
 export function boom(impact) {

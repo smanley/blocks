@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat'
 import { prism } from './castle.js'
 
-export const STEP = 1 / 80
+export const STEP = 1 / 60
 export const PIVOT = { x: 0, y: 2.6, z: 29.6 }
 export const MUZZLE = 4.1
 export const TARGET_Z = 1.2
@@ -59,12 +59,16 @@ function cut(a, b, t) {
 
 // Split through the depth and across two different diagonals. The pieces
 // exactly tile the parent volume, even for the tapered arch stones.
-function fragments({ profile: [a, b, c, d], depth, x, y }) {
+function fragments({ profile: [a, b, c, d], depth, x, y }, direct) {
+  const lo = cut(a, b, 0.34),
+    hi = cut(d, c, 0.66)
+  // Secondary collisions split once, keeping rubble piles cheaper to solve.
+  if (!direct) {
+    return [prism([a, lo, hi, d], 0, depth, 'chip'), prism([lo, b, c, hi], 0, depth, 'chip')]
+  }
   const fraction = 0.5 + 0.12 * Math.sin(15 * x + 7 * y)
   const back = fraction * depth,
     front = depth - back
-  const lo = cut(a, b, 0.34),
-    hi = cut(d, c, 0.66)
   const left = cut(a, d, 0.63),
     right = cut(b, c, 0.37)
   return [
@@ -90,8 +94,8 @@ export class Siege {
   constructor({ blocks, goal, strict }) {
     this.world = new RAPIER.World({ x: 0, y: -GRAVITY, z: 0 })
     this.world.timestep = STEP
-    this.world.numSolverIterations = 6
-    this.world.integrationParameters.contact_natural_frequency = 60
+    this.world.numSolverIterations = 4
+    this.world.integrationParameters.contact_natural_frequency = 42
     this.world.maxCcdSubsteps = 1
     this.events = new RAPIER.EventQueue(true)
     this.world.createCollider(
@@ -106,7 +110,8 @@ export class Siege {
     this.firedAt = -Infinity
     this.impacts = []
     this.active = false
-    this.broken = new Set()
+    this.broken = new Map()
+    this.struck = false
     this.position = { x: 0, y: 0, z: 0 }
     this.total = blocks.length
     const threshold = (this.total * goal) / 100
@@ -166,11 +171,11 @@ export class Siege {
     return true
   }
 
-  fracture(handle) {
+  fracture(handle, direct) {
     const { shape, source, body } = this.stones.get(handle)
     const q = body.rotation(),
       p = body.translation()
-    for (const part of fragments(shape)) {
+    for (const part of fragments(shape, direct)) {
       const position = transform(p, q, part)
       // Rest positions are in the original, unrotated castle.
       part.x += shape.x
@@ -192,19 +197,25 @@ export class Siege {
     broken.clear()
     this.events.drainContactForceEvents((event) => {
       const impulse = event.totalForceMagnitude() * STEP
-      for (const handle of [event.collider1(), event.collider2()]) {
-        const ball = this.balls.get(handle)
-        if (ball && !ball.hit && impulse > 1) {
-          ball.hit = true
-          this.impacts.push(ball.body.translation())
-        }
+      const a = event.collider1(),
+        b = event.collider2()
+      const ball = this.balls.get(a) || this.balls.get(b)
+      if (ball && !ball.hit && impulse > 1) {
+        ball.hit = true
+        this.struck = true
+        this.impacts.push(ball.body.translation())
+      }
+      for (const handle of [a, b]) {
         const stone = this.stones.get(handle)
         if (stone && impulse > stone.breakImpulse) {
-          broken.add(handle)
+          broken.set(handle, Boolean(ball || broken.get(handle)))
         }
       }
     })
-    for (const handle of broken) this.fracture(handle)
+    // Ignore compression impulses from the initial settling of unhit arches.
+    if (this.struck) {
+      for (const [handle, direct] of broken) this.fracture(handle, direct)
+    }
     this.updateMotion()
   }
 

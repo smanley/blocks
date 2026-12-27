@@ -37,5 +37,5 @@ if (process.argv.includes('--serve')) {
   createServer(async (_, res) => {
     res.setHeader('Content-Type', 'text/html; charset=utf-8')
     res.end(await readFile('dist/index.html'))
-  }).listen(4173, '127.0.0.1', () => console.log('http://127.0.0.1:4173'))
+  }).listen(4174, '127.0.0.1', () => console.log('http://127.0.0.1:4174'))
 }

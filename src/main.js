@@ -169,16 +169,18 @@ async function start() {
   })
   window.addEventListener('keyup', (e) => keys.delete(e.code))
   window.addEventListener('blur', () => keys.clear())
-  window.addEventListener('resize', () => {
-    view.resize()
-    dirty = true
-  })
 
   let last = performance.now()
   function frame(now) {
     requestAnimationFrame(frame)
-    const dt = clamp((now - last) / 1000, 0, 0.1)
+    // Bound catch-up work after a slow frame or a suspended tab.
+    const dt = clamp((now - last) / 1000, 0, 2 * STEP)
     last = now
+    // WebKit can update the viewport after the rotation event.
+    if (view.width !== innerWidth || view.height !== innerHeight) {
+      view.resize()
+      dirty = true
+    }
     if (help.open) return
     if (keys.size) {
       aim({
@@ -191,6 +193,7 @@ async function start() {
         ready = sim.ready
       accumulator += dt
       while (accumulator >= STEP) {
+        dirty = true
         sim.step()
         accumulator -= STEP
       }
@@ -200,9 +203,8 @@ async function start() {
         if (sound) boom(true)
       }
       sim.impacts.length = 0
-      dirty = true
     }
-    if (dirty) view.draw(sim, target, aimAt(target.x, target.y), dt)
+    if (dirty) view.draw(sim, target, aimAt(target.x, target.y))
     dirty = false
   }
   loadLevel()

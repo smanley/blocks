@@ -60,8 +60,12 @@ export function masonry(capacity) {
   const position = new THREE.Vector3(),
     rotation = new THREE.Quaternion()
   const previous = []
-  function update(stones, ratio) {
-    material.uniforms.pixel.value = ratio
+  function upload(attribute, count) {
+    attribute.clearUpdateRanges()
+    attribute.addUpdateRange(0, count * attribute.itemSize)
+    attribute.needsUpdate = true
+  }
+  function update(stones) {
     let i = 0,
       changed = false
     for (const { shape, body } of stones.values()) {
@@ -86,8 +90,16 @@ export function masonry(capacity) {
       mesh.setMatrixAt(i++, transform.compose(position, rotation, size))
     }
     mesh.count = i
-    mesh.instanceMatrix.needsUpdate = true
-    if (changed) lower.needsUpdate = upper.needsUpdate = tone.needsUpdate = true
+    upload(mesh.instanceMatrix, i)
+    if (changed) {
+      upload(lower, i)
+      upload(upper, i)
+      upload(tone, i)
+    }
+    previous.length = i
   }
-  return { mesh, update }
+  function setPixelRatio(ratio) {
+    material.uniforms.pixel.value = ratio
+  }
+  return { mesh, update, setPixelRatio }
 }

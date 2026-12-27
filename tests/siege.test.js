@@ -209,3 +209,24 @@ test('all three defenses can be breached in a single round', (t) => {
   const moved = [...sim.stones.values()].filter((stone) => stone.source.moved)
   for (const z of [-4.6, 0, 4.4]) assert.ok(moved.some((s) => Math.abs(s.shape.z - z) < 2))
 })
+
+test('secondary fractures split once and conserve the original mass', (t) => {
+  const sim = game(t)
+  const masses = new Map()
+  for (const { source, body } of sim.stones.values()) masses.set(source, body.mass())
+  sim.fire(aimAt(-14, 4))
+  advance(sim, 4)
+  const fragments = new Map()
+  for (const { source, shape, body } of sim.stones.values()) {
+    if (shape.kind !== 'chip') continue
+    if (!fragments.has(source)) fragments.set(source, [])
+    fragments.get(source).push(body.mass())
+  }
+  const counts = new Set()
+  for (const [source, chips] of fragments) {
+    counts.add(chips.length)
+    const mass = chips.reduce((sum, n) => sum + n, 0)
+    assert.ok(Math.abs(mass - masses.get(source)) < 0.001)
+  }
+  assert.deepEqual(counts, new Set([2, 4]))
+})

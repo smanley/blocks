@@ -95,33 +95,38 @@ export class View {
   resize() {
     const w = innerWidth,
       h = innerHeight
-    this.ratio = Math.min(devicePixelRatio, 2)
+    // Keep touch targets and canvases in the same coordinate system during rotation.
+    this.width = w
+    this.height = h
+    document.body.style.width = w + 'px'
+    document.body.style.height = h + 'px'
+    // Keep the static landscape sharp and bound fill cost on Retina displays.
+    const ratio = Math.min(devicePixelRatio, 1.5, Math.sqrt(900000 / (w * h)))
+    this.stones.setPixelRatio(ratio)
     // Leave room for the pennants and controls on the tallest stages.
     this.focal = Math.min(1.05 * h, 0.9 * w, (12.8 * h) / (this.limitY - 3.2))
     if (this.limitX > 19) this.focal = Math.min(this.focal, (16.3 * w) / this.limitX)
     this.horizon = h * (w < h ? 0.49 : 0.535)
-    this.renderer.setPixelRatio(this.ratio)
-    this.renderer.setSize(w, h, false)
+    this.renderer.setDrawingBufferSize(w, h, ratio)
     perspective(this.camera, w, h, this.horizon, this.focal)
     const gunFocal = Math.min(1.05 * h, 1.18 * w)
     const gunHorizon = (w < h ? 0.96 : 1.075) * h - 0.48 * gunFocal
     perspective(this.gunCamera, w, h, gunHorizon, gunFocal)
     this.gunOffset = gunHorizon - this.horizon
     this.gunFocal = gunFocal
-    landscape(document.querySelector('#land'), w, h, this.horizon, this.focal, this.ratio)
-    this.effects.canvas.width = w * this.ratio
-    this.effects.canvas.height = h * this.ratio
-    this.effects.scale(this.ratio, this.ratio)
+    landscape(document.querySelector('#land'), w, h, this.horizon, this.focal, Math.min(devicePixelRatio, 2))
+    this.effects.canvas.width = w
+    this.effects.canvas.height = h
   }
 
   target(x, y) {
     const scale = (eye.z - TARGET_Z) / this.focal
-    return { x: (x - innerWidth / 2) * scale, y: eye.y + (this.horizon - y) * scale }
+    return { x: (x - this.width / 2) * scale, y: eye.y + (this.horizon - y) * scale }
   }
 
   project({ x, y, z }) {
     const scale = this.focal / (eye.z - z)
-    return [innerWidth / 2 + x * scale, this.horizon + (eye.y - y) * scale]
+    return [this.width / 2 + x * scale, this.horizon + (eye.y - y) * scale]
   }
 
   burst(point) {
@@ -137,10 +142,10 @@ export class View {
     }
   }
 
-  draw(sim, aim, direction, dt) {
-    this.stones.update(sim.stones, this.ratio)
+  updateStones(stones) {
+    this.stones.update(stones)
     let index = 0
-    for (const { body, shape } of sim.stones.values()) {
+    for (const { body, shape } of stones.values()) {
       if (shape.kind !== 'flag') continue
       const flag = this.flags[index++]
       flag.visible = true
@@ -149,7 +154,16 @@ export class View {
       flag.scale.setScalar(shape.x === 0 ? 1.04 : 0.86)
     }
     for (; index < this.flags.length; index++) this.flags[index].visible = false
-    index = 0
+  }
+
+  draw(sim, aim, direction) {
+    const dt = this.lastStones === sim.stones ? sim.time - this.lastTime : 0
+    if (dt || this.lastStones !== sim.stones) {
+      this.updateStones(sim.stones)
+      this.lastStones = sim.stones
+      this.lastTime = sim.time
+    }
+    let index = 0
     for (const { body, radius, birth } of sim.balls.values()) {
       const ball = this.balls[index++]
       ball.visible = true
@@ -180,10 +194,13 @@ export class View {
 
   drawEffects(direction, elapsed, dt) {
     const ctx = this.effects
-    ctx.clearRect(0, 0, innerWidth, innerHeight)
+    const visible = elapsed < 0.16 || this.sparks.length > 0
+    if (this.effectsVisible) ctx.clearRect(0, 0, this.width, this.height)
+    this.effectsVisible = visible
+    if (!visible) return
     if (elapsed < 0.16) {
       const scale = this.gunFocal / (eye.z - PIVOT.z - MUZZLE * direction.z)
-      const x = innerWidth / 2 + MUZZLE * direction.x * scale
+      const x = this.width / 2 + MUZZLE * direction.x * scale
       const y = this.horizon + this.gunOffset + (eye.y - PIVOT.y - MUZZLE * direction.y) * scale
       const radius = scale * (1.55 + elapsed * 6)
       const flash = ctx.createRadialGradient(x, y, 0, x, y, radius)

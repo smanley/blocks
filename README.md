@@ -1,4 +1,10 @@
-# Vector Siege
+# Vector Siege for mobile
+
+This standalone build is based on v1.3.0. The original LAN game stays on port 4173. The mobile copy uses port 4174. To compare the same random castle, use the same hash in both URLs, for example `#random-8-1234abcd`.
+
+The mobile build runs at 60 fixed physics steps per second with four solver iterations per step. It limits catch-up to two steps per frame to keep input responsive under load. Under severe load the simulation can slow down. Impacts and collapses can play out differently from v1.3.0. The castles, win conditions and game modes are unchanged.
+
+Moving 3D objects render at up to 1.5 times CSS resolution with a 900,000 pixel limit. The terrain retains its original detail. Larger touch controls leave clearance for the camera cutout and home indicator.
 
 Open `dist/index.html` directly in a browser with WebGL 2 and WebAssembly. The build includes its fonts, code and physics engine. It works offline and needs no server.
 
@@ -33,21 +39,21 @@ The High Citadel has 13 arched windows and a vaulted entrance. The blue granite 
 
 Triple Crown has three freestanding defenses. The green outer wall screens the cyan inner towers, and the arched inner gate shields the violet keep. Aim high to clear the front walls or fire through both gates to reach the base of the keep. Falling debris can hit the next line of defense.
 
-The original single-level source is tagged `v1.0.0`. An unchanged copy of the original build is available at `dist/v1/index.html` on this host.
-
 ## Development
 
 With Node.js 24 and npm installed, run `npm ci` and then the following commands as needed.
 
 - `npm test` runs the physics checks without a GPU or browser.
 - `npm run build` bundles a fresh copy of `dist/index.html`.
-- `npm start` builds and serves the game at http://127.0.0.1:4173. Rebuild and refresh after editing.
+- `npm start` builds and serves the game at http://127.0.0.1:4174. Rebuild and refresh after editing.
+
+Run `node scripts/benchmark.mjs` to time three identical 12-shot volleys on random stage eight. Run `node ../blocks-mobile/scripts/benchmark.mjs` from the original checkout for comparison. This measures physics only and excludes rendering.
 
 ## Design
 
 - `src/castle.js` defines the courses and convex profiles. The arch is self-supporting. Its wedges, keystone and spandrels have independent colliders.
 - `src/random.js` assembles seeded layouts using the same masonry builders. Stage-specific size ranges keep later layouts larger even after shuffling.
-- `src/physics.js` uses Rapier at 80 fixed steps per second with lengths in metres and masses in tonnes. Blocks use volume-based mass, friction and gravity. Continuous collision detection is enabled on cannonballs. A sufficiently high contact impulse per unit mass splits a stone into four convex parts that inherit the parent's motion. This is a bounded approximation of brittle fracture. There is no mortar or finite-element stress model.
+- `src/physics.js` uses Rapier at 60 fixed steps per second with lengths in metres and masses in tonnes. Blocks use volume-based mass, friction and gravity. Continuous collision detection is enabled on cannonballs. A strong enough direct hit splits a stone into four pieces. A secondary collision splits it into two. Both preserve the volume and inherit the parent's motion. This is a bounded approximation of brittle fracture. There is no mortar or finite-element stress model.
 - `src/masonry.js` maps the same profiles onto instanced geometry. The castle and its fragments use a single WebGL draw call. `src/view.js` handles projection and effects, `src/cannon.js` builds the gun, and `src/landscape.js` paints a cached backdrop.
 - `src/main.js` connects controls, scoring and rendering. The game skips physics and rendering while the scene and controls are stationary.
 
