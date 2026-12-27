@@ -1,4 +1,4 @@
-import { arcade, arch, box, course, crown } from './castle.js'
+import { arcade, arch, box, course, crown, fitSection, watchtower, separateJoints } from './castle.js'
 
 export const STAGES = 8
 
@@ -26,18 +26,6 @@ function parapet(stones, x, y, z, width, depth, count) {
   const size = width / (2 * count - 1)
   for (let i = 0; i < count; i++) {
     stones.push(box(x + (2 * i - count + 1) * size, y, z, size, 0.8, depth))
-  }
-}
-
-// Fit each freestanding section vertically. Scaling the profile as well
-// as its center preserves contact along every joint, including wedges.
-function fit(stones, section, height) {
-  const last = section.at(-1)
-  const scale = height / (last.y + last.profile[2][1])
-  for (const stone of section) {
-    stone.y *= scale
-    for (const point of stone.profile) point[1] *= scale
-    stones.push(stone)
   }
 }
 
@@ -111,7 +99,7 @@ function tower(stones, random, stage, x, width, height, flush, small = false) {
     teeth + (random() < 0.4 && !small ? 2 : 0),
     !small
   )
-  fit(stones, section, height)
+  fitSection(stones, section, height)
 }
 
 function curtain(stones, random, x, z, width, height, rows, count, windows) {
@@ -133,7 +121,7 @@ function curtain(stones, random, x, z, width, height, rows, count, windows) {
   if (windows) y = arcade(section, x, y, z, width, depth, 1, random(0.9, 1.25))
   y = course(section, x, y, z, width, 0.46, depth + 0.25, bond(random, count, false), 'trim')
   parapet(section, x, y, z, width, depth, count)
-  fit(stones, section, height)
+  fitSection(stones, section, height)
 }
 
 function defenseWall(stones, random, stage, half) {
@@ -157,13 +145,7 @@ function defenseWall(stones, random, stage, half) {
   parapet(stones, 0, y + 0.45, z, 2 * gap - 0.04, 1.5, 3)
 }
 
-export function randomCastle(seed, stage) {
-  if (!Number.isInteger(stage) || stage < 1 || stage > STAGES) throw new RangeError('Invalid stage')
-  const random = generator(seed, stage)
-  const blocks = []
-  // Each stage's width and height bands are disjoint, even across seeds.
-  const half = 10.35 + 1.42 * stage + random(0, 0.4)
-  const height = 9.5 + stage * 0.95 + random(0, 0.38)
+function fortress(blocks, random, stage, half, height) {
   const gate = 6.35 + stage * 0.46 + random(-0.34, 0.34)
   const highGate = random() < 0.5
   const flank = random(0.8, 0.97)
@@ -218,25 +200,76 @@ export function randomCastle(seed, stage) {
       stage >= 3
     )
   }
-  if (stage >= 4) defenseWall(blocks, random, stage, half)
-  // A hairline joint prevents coincident convex faces from producing
-  // spurious contact impulses on the first physics step.
-  for (const block of blocks) {
-    for (const p of block.profile) {
-      p[0] *= 0.9995
-      p[1] *= 0.9995
-    }
+}
+
+// Match the stone counts of fortresses at the same stage, including any
+// front wall. Later lines have more towers and an extra story of windows.
+const towerPlans = {
+  3: { count: 3, columns: 4, rows: 5, teeth: 5, wall: false },
+  4: { count: 3, columns: 5, rows: 6, teeth: 5, wall: true },
+  5: { count: 5, columns: 3, rows: 8, teeth: 5, wall: false },
+  6: { count: 5, columns: 3, rows: 7, teeth: 5, wall: true },
+  7: { count: 7, columns: 3, rows: 6, teeth: 3, wall: false },
+  8: { count: 7, columns: 3, rows: 8, teeth: 3, wall: false },
+}
+
+function towerLine(blocks, random, stage, half, height) {
+  const { count, columns, rows, teeth } = towerPlans[stage]
+  const gap = random(1.7, 2.2)
+  const width = (2 * half - (count - 1) * gap) / count
+  const middle = (count - 1) / 2
+  const tallest = Math.floor(random(0, count))
+  const widths = Array.from({ length: count }, () => random(0.94, 1.06))
+  const mean = widths.reduce((sum, w) => sum + w, 0) / count
+  let left = -half
+  for (let i = 0; i < count; i++) {
+    const flag = i === 0 || i === middle || i === count - 1
+    const w = (width * widths[i]) / mean
+    const threeFloors = count === 7 && (i === tallest || random() < 0.5)
+    const windows = threeFloors ? [1, 1, 1] : random() < 0.5 ? [1, 2] : [2, 1]
+    watchtower(blocks, {
+      x: left + w / 2,
+      width: w,
+      height: height * (i === tallest ? 1 : random(0.68, 0.97)),
+      depth: random(1.55, 1.85) + stage * 0.024,
+      columns,
+      // Two staggered courses replace the missing sill and lintel.
+      rows: rows + (count === 7 && !threeFloors ? 2 : 0),
+      windows,
+      teeth,
+      flag,
+    })
+    left += w + gap
   }
+}
+
+export function randomCastle(seed, stage) {
+  if (!Number.isInteger(stage) || stage < 1 || stage > STAGES) throw new RangeError('Invalid stage')
+  const random = generator(seed, stage)
+  const blocks = []
+  // Each stage's width and height bands are disjoint, even across seeds.
+  const half = 10.35 + 1.42 * stage + random(0, 0.4)
+  const height = 9.5 + stage * 0.95 + random(0, 0.38)
+  // One bit per pair selects one tower stage and one connected castle.
+  const pair = Math.floor((stage - 3) / 2)
+  const separate = stage >= 3 && stage % 2 === ((seed >>> pair) & 1)
+  const wall = separate ? towerPlans[stage].wall : stage >= 4
+  if (separate) towerLine(blocks, random, stage, half, height)
+  else fortress(blocks, random, stage, half, height)
+  if (wall) defenseWall(blocks, random, stage, half)
+  separateJoints(blocks)
   return {
     name: 'Stage ' + stage,
     halfWidth: half + 0.5,
     height,
     blocks,
+    layout: separate ? 'towers' : 'fortress',
     goal: stage === 1 ? 50 : stage === 2 ? 65 : 75,
     strict: stage === 1,
-    hint:
-      stage < 4
-        ? 'Try hitting the supports beneath a tower.'
-        : 'Breach the green outer wall or fire over it at the tower windows.',
+    hint: wall
+      ? 'Breach the green outer wall or fire over it at the tower windows.'
+      : separate
+        ? 'These towers stand apart. Aim below a window to bring down the floors above.'
+        : 'Try hitting the supports beneath a tower.',
   }
 }

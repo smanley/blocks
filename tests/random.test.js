@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { randomCastle, STAGES } from '../src/random.js'
+import { levels } from '../src/castle.js'
 import { initPhysics, Siege, STEP, aimAt } from '../src/physics.js'
 
 await initPhysics()
@@ -16,10 +17,11 @@ test('each stage grows in width, height and stone count, even after shuffling', 
   for (let stage = 1; stage <= STAGES; stage++) {
     const largest = [0, 0, 0]
     for (let n = 1; n <= 64; n++) {
-      const { blocks } = randomCastle(n * 39246817, stage)
+      const { blocks, layout } = randomCastle(n * 39246817, stage)
       const planes = new Set(blocks.map((b) => b.z))
       assert.ok(planes.has(0))
-      assert.equal(planes.size, stage >= 4 ? 2 : 1)
+      const hasWall = layout === 'fortress' ? stage >= 4 : stage === 4 || stage === 6
+      assert.deepEqual(planes, new Set(hasWall ? [0, 4.3] : [0]))
       assert.equal(blocks.filter((s) => s.kind === 'flag').length, 3)
       let left = 0,
         right = 0,
@@ -72,4 +74,56 @@ test('a random stage can be beaten through physical impacts', (t) => {
     if (sim.won) break
   }
   assert.ok(sim.won)
+})
+
+// Merge the horizontal projection of every stone, including overhangs.
+// A passage between two towers must fit a 1.3 m ball at any height.
+function towerCount(blocks) {
+  const spans = blocks
+    .filter((b) => b.z === 0)
+    .map(({ x, profile }) => {
+      const edges = profile.map(([dx]) => x + dx)
+      return [Math.min(...edges), Math.max(...edges)]
+    })
+    .sort((a, b) => a[0] - b[0])
+  let count = 0,
+    right = -Infinity
+  for (const [lo, hi] of spans) {
+    if (lo - right > 1.3) count++
+    right = Math.max(right, hi)
+  }
+  return count
+}
+
+test('Five Towers has five separate foundations and no connecting wall', () => {
+  const { blocks } = levels[3]
+  assert.ok(blocks.every((b) => b.z === 0))
+  assert.equal(towerCount(blocks), 5)
+})
+
+test('each run mixes three, five and seven detached towers with connected castles', () => {
+  for (let seed = 0; seed < 8; seed++) {
+    const counts = []
+    let towerOnly = false
+    for (let stage = 1; stage <= STAGES; stage++) {
+      const { blocks, layout } = randomCastle(seed, stage)
+      if (layout === 'towers') {
+        counts.push(towerCount(blocks))
+        if (blocks.every((b) => b.z === 0)) towerOnly = true
+      } else {
+        assert.equal(towerCount(blocks), 1)
+      }
+    }
+    assert.deepEqual(counts, [3, 5, 7])
+    assert.ok(towerOnly)
+  }
+})
+
+test('seven towers settle without breaking any arch stones', (t) => {
+  const sim = new Siege(randomCastle(274727719, 7))
+  t.after(() => sim.dispose())
+  for (let i = 0; i < 5 / STEP; i++) sim.step()
+  assert.equal(sim.damage, 0)
+  assert.equal(sim.stones.size, sim.total)
+  assert.equal(sim.active, false)
 })

@@ -15,7 +15,7 @@ function advance(sim, seconds) {
   for (let i = 0; i < Math.round(seconds / STEP); i++) sim.step()
 }
 
-for (const [level, required] of [142, 219, 355].entries()) {
+for (const [level, required] of [142, 219, 355, 377].entries()) {
   test(`level ${level + 1} requires ${required} displaced stones`, (t) => {
     const sim = game(t, level)
     sim.damage = required - 1
@@ -229,4 +229,36 @@ test('secondary fractures split once and conserve the original mass', (t) => {
     assert.ok(Math.abs(mass - masses.get(source)) < 0.001)
   }
   assert.deepEqual(counts, new Set([2, 4]))
+})
+
+test('a tower can fall independently and a volley can breach Five Towers', (t) => {
+  const sim = game(t, 3)
+  assert.ok(sim.fire(aimAt(-8.5, 3.1)))
+  advance(sim, 1.65)
+  assert.ok(sim.damage > 0)
+  for (const { shape, source } of sim.stones.values()) {
+    if (Math.abs(shape.x + 8.5) > 2.5) assert.equal(source.moved, false)
+  }
+  for (const [x, y] of [
+    [8.5, 3.1],
+    [0, 9],
+    [-17, 5],
+    [17, 5],
+    [-2, 6],
+    [2, 6],
+    [-15, 3],
+    [15, 3],
+    [-9, 4],
+    [9, 4],
+    [0, 4],
+    [-18, 7],
+    [18, 7],
+    [-2, 3],
+    [2, 3],
+  ]) {
+    if (sim.won) break
+    assert.ok(sim.fire(aimAt(x, y)))
+    advance(sim, 1.65)
+  }
+  assert.ok(sim.won)
 })

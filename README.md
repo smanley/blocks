@@ -20,7 +20,7 @@ Use the **Campaign** and **Random** buttons in the upper right. Switching modes 
 
 ### Random
 
-Each [random run](https://smanley.github.io/blocks/mobile/#random) has eight stages. Each castle is wider and taller than the last, with more stones. The generator varies the placement of towers, arch sizes, window openings, parapets and masonry joints. The first three castles have a single line of defenses. From stage four onward there is one additional wall, shown in green. Later castles add more towers and upper floors.
+Each [random run](https://smanley.github.io/blocks/mobile/#random) has eight stages. Each castle is wider and taller than the last, with more stones. The generator varies the placement of towers, arch sizes, window openings, parapets and masonry joints. After the first two stages, each pair of stages includes one connected castle and one line of freestanding towers. The seed determines which comes first. The towers increase from three to five to seven. Some layouts include a single green wall in front. The seven towers always stand alone.
 
 - Win by moving over 50% of the original stones on stage one, at least 65% on stage two and at least 75% on stages three through eight.
 - **Next stage** continues the run. **New run** after stage eight starts a fresh sequence. Use the stage selector to practice a particular difficulty.
@@ -29,17 +29,20 @@ Each [random run](https://smanley.github.io/blocks/mobile/#random) has eight sta
 
 ### Campaign
 
-Use the selector below the title to switch castles. **Next level** appears after the first two victories. **Play again** returns to the Gatehouse after the third. Reset rebuilds the current level. Each new round starts at zero shots and damage.
+Use the selector below the title to switch castles. **Next level** advances through the first three victories. **Play again** returns to the Gatehouse after Five Towers. Reset rebuilds the current level. Each new round starts at zero shots and damage.
 
 | Castle | Damage target | Original stones | Stones needed to win | Suggested target |
 | --- | ---: | ---: | ---: | --- |
 | [Gatehouse](https://smanley.github.io/blocks/mobile/#level-1) | Over 50% | 282 | 142 | Supports beneath a turret window |
 | [High Citadel](https://smanley.github.io/blocks/mobile/#level-2) | At least 65% | 336 | 219 | Piers between the paired windows on the tall towers |
 | [Triple Crown](https://smanley.github.io/blocks/mobile/#level-3) | At least 75% | 473 | 355 | Outer wall, twin towers, then the upper keep |
+| [Five Towers](https://smanley.github.io/blocks/mobile/#level-4) | At least 75% | 502 | 377 | Masonry above the granite on each separate tower |
 
-The High Citadel has 13 arched windows and a vaulted entrance. The blue granite courses use larger stones with a 65% higher fracture threshold per unit mass. All supports remain movable. The same cannon serves all three levels.
+The High Citadel has 13 arched windows and a vaulted entrance. The blue granite courses use larger stones with a 65% higher fracture threshold per unit mass. All supports remain movable. The same cannon serves all four levels.
 
 Triple Crown has three freestanding defenses. The green outer wall screens the cyan inner towers, and the arched inner gate shields the violet keep. Aim high to clear the front walls or fire through both gates to reach the base of the keep. Falling debris can hit the next line of defense.
+
+Five Towers has open ground between every pair of towers. Shots can pass through those gaps. Knock out the supports under the lowest windows to bring down the upper floors.
 
 ## Development
 
