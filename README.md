@@ -2,7 +2,7 @@
 
 Open `dist/index.html` directly in a browser with WebGL 2 and WebAssembly. The build includes its fonts, code and physics engine. It works offline and needs no server.
 
-Aim at the castle and click to shoot, or drag to aim on a touchscreen and tap **Fire**. The arrow keys aim, Space fires, and R restores the castle. The question mark opens help and pauses play.
+Aim at the castle and click to shoot, or drag to aim on a touchscreen and tap **Fire**. The arrow keys aim, Space fires, and R restarts the stage. The question mark opens help and pauses play.
 
 Win by reaching the damage target shown above each castle. Each stone scores once, when it or one of its fragments travels more than 0.48 m from its starting position. A shot through an opening can miss the structure entirely.
 
@@ -16,7 +16,7 @@ Each [random run](dist/index.html#random) has eight stages. Each castle is wider
 
 - Win by moving over 50% of the original stones on stage one, at least 65% on stage two and at least 75% on stages three through eight.
 - **Next stage** continues the run. **New run** after stage eight starts a fresh sequence. Use the stage selector to practice a particular difficulty.
-- **Shuffle** generates a different layout at the current stage. **Reset** or **R** restores the exact same layout.
+- **Shuffle**, **Reset**, **R** and refreshing the page each generate a new castle at the current stage.
 - The browser address includes the stage and seed. Copy it to replay the same castle elsewhere. Shots and damage are reset when opening the link.
 
 ### Campaign

@@ -12,18 +12,23 @@ const picker = $('#level')
 const next = $('#next')
 const help = $('dialog')
 const number = (n) => String(n).padStart(2, '0')
-const newSeed = () =>
-  Math.floor(Math.random() * 0x100000000)
-    .toString(16)
-    .padStart(8, '0')
+function newSeed(previous) {
+  let value = Math.floor(Math.random() * 0x100000000)
+  if (value === parseInt(previous, 16)) value = (value + 1) >>> 0
+  return value.toString(16).padStart(8, '0')
+}
 
-function route() {
+function route(reloaded) {
   if (location.hash === '#random') {
     history.replaceState(null, '', '#random-1-' + newSeed())
   }
   const match = /^#random-(\d+)-([0-9a-f]{8})$/i.exec(location.hash)
   if (match && +match[1] >= 1 && +match[1] <= STAGES) {
-    return { stage: +match[1], seed: match[2] }
+    const stage = +match[1]
+    if (!reloaded) return { stage, seed: match[2] }
+    const seed = newSeed(match[2])
+    history.replaceState(null, '', `#random-${stage}-${seed}`)
+    return { stage, seed }
   }
   const index = levels.findIndex((_, i) => location.hash === '#level-' + (i + 1))
   return { stage: Math.max(0, index) + 1 }
@@ -51,7 +56,9 @@ async function start() {
   }
 
   function loadLevel() {
-    const selected = route()
+    // Only a document reload rerolls an incoming seed. Links and stage changes keep it.
+    const reloaded = !sim && performance.getEntriesByType('navigation')[0]?.type === 'reload'
+    const selected = route(reloaded)
     stage = selected.stage
     seed = selected.seed
     castle = seed ? randomCastle(parseInt(seed, 16), stage) : levels[stage - 1]
@@ -70,10 +77,13 @@ async function start() {
     $('#campaign').setAttribute('aria-pressed', !seed)
     $('#random').setAttribute('aria-pressed', Boolean(seed))
     $('#shuffle').hidden = !seed
+    const action = seed ? 'Reset with a new castle' : 'Reset castle'
+    $('#reset').setAttribute('aria-label', action)
+    $('#reset').title = action + ' (R)'
     $('#target').textContent = `Target ${strict ? '>' : '≥'} ${goal}%`
     $('#damage').style.setProperty('--goal', goal + '%')
     $('#rules').textContent = seed
-      ? 'Each stage gets bigger. Shuffle generates a new castle at this stage. Reset retries this layout.'
+      ? 'Each stage gets bigger. Shuffle, Reset, R and browser refresh generate a new castle at this stage.'
       : 'Use the level selector to switch castles or choose Next level after a victory.'
     $('#hint').textContent = hint
     $('#status span').textContent = name + (last ? ' · Victory' : ' breached')
@@ -96,7 +106,9 @@ async function start() {
   }
 
   function go(n, key) {
-    location.hash = key ? `random-${n}-${key}` : `level-${n}`
+    // Keep the active seed in sync with the URL even on rapid stage changes.
+    history.pushState(null, '', key ? `#random-${n}-${key}` : `#level-${n}`)
+    loadLevel()
   }
   $('#campaign').onclick = () => {
     if (seed) go(campaignStage)
@@ -104,7 +116,11 @@ async function start() {
   $('#random').onclick = () => {
     if (!seed) go(1, newSeed())
   }
-  $('#shuffle').onclick = () => go(stage, newSeed())
+  function restart() {
+    if (seed) go(stage, newSeed(seed))
+    else reset()
+  }
+  $('#shuffle').onclick = restart
   picker.onchange = () => {
     picker.blur()
     go(picker.selectedIndex + 1, seed)
@@ -149,7 +165,7 @@ async function start() {
     if (e.pointerType === 'mouse') fire()
   })
   $('#fire').onclick = fire
-  $('#reset').onclick = reset
+  $('#reset').onclick = restart
   $('#sound').onclick = () => {
     sound = !sound
     $('#sound').classList.toggle('off', !sound)
@@ -165,7 +181,7 @@ async function start() {
       e.preventDefault()
       if (!e.repeat) fire()
     }
-    if (e.code === 'KeyR' && !e.repeat) reset()
+    if (e.code === 'KeyR' && !e.repeat) restart()
   })
   window.addEventListener('keyup', (e) => keys.delete(e.code))
   window.addEventListener('blur', () => keys.clear())
