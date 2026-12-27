@@ -16,6 +16,9 @@
 * {
   box-sizing: border-box;
 }
+html {
+  overscroll-behavior: none;
+}
 body {
   position: relative;
   container-type: size;
@@ -165,7 +168,7 @@ button:hover {
   color: var(--mint);
   border-color: var(--mint);
 }
-button:active {
+button:not(#fire):active {
   transform: translateY(1px);
 }
 nav button {
@@ -222,7 +225,8 @@ footer {
 #close:hover {
   background: #ffd388;
 }
-#fire:disabled {
+#fire:disabled,
+#fire[aria-disabled='true'] {
   filter: brightness(0.62);
   cursor: wait;
 }
@@ -609,6 +613,14 @@ footer {
 button,
 select {
   touch-action: manipulation;
+}
+#fire > * {
+  pointer-events: none;
+}
+#fire {
+  touch-action: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 @media (pointer: coarse) and (min-width: 375px) {
   nav button,
